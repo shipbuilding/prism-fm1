@@ -13,7 +13,7 @@ By **oasi instruments**. Made with [foma](https://github.com/konsumer/foma) on F
 - **Install it**: from [The Firmware Hub](https://thefirmwarehub.com/), or from the page above, in Chrome or Edge
 - **Japanese manual**: [README_ja.md](README_ja.md)
 
-Version **1.0**. Installing firmware is at your own risk.
+Version **1.1**. Installing firmware is at your own risk.
 
 ## The start screen
 
