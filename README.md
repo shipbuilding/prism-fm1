@@ -1,0 +1,161 @@
+# PRISM
+
+![PRISM on the FM-1](docs/card.png)
+
+**A multi-engine chord voice for the M-VAVE FM-1**, in the spirit of the 90s and 00s digital synths. One key plays a
+chord of up to four notes through one of seven engines, or the FM-1 becomes a 4-voice polysynth. A resonant filter,
+an ADSR, an LFO with seven shapes, a 4-route modulation matrix, an arpeggiator with latch and a 16-step sequencer
+with 8 patterns. Eight presets, kept in flash.
+
+By **oasi instruments**. Made with [foma](https://github.com/konsumer/foma) on Felucca's platform. GPL-3.0-only.
+
+- **Try it in your browser**: <https://shipbuilding.github.io/prism-fm1/> (the same firmware, compiled to WebAssembly)
+- **Install it**: from [The Firmware Hub](https://thefirmwarehub.com/), or from the page above, in Chrome or Edge
+- **Japanese manual**: [README_ja.md](README_ja.md)
+
+Status: **beta (0.x)**. Installing firmware is at your own risk.
+
+## The engines
+
+`SELECT` picks the engine. `KNOB1` / `KNOB2` on the HOME page are its two timbre controls; their names change with the
+engine.
+
+| Engine  | KNOB1  | KNOB2  | What it is                                                                                     |
+| ------- | ------ | ------ | ---------------------------------------------------------------------------------------------- |
+| WAVE    | MORPH  | WARP   | 8 single-cycle waves morphed in a row; WARP stretches the phase 1–4x, a hard-sync-like edge     |
+| SUPER   | DETUNE | MIX    | 7 detuned saws, the side saws spread left and right                                             |
+| VA      | PWM    | DETUNE | an anti-aliased saw and a pulse (polyBLEP); pulse width 50–5 %, osc 2 up to +40 cents           |
+| FM      | INDEX  | RATIO  | 2 operators, 12 ratios from 0.5 to 8, feedback with the index                                   |
+| ADD     | BRIGHT | ODD    | 16 harmonics: how fast they fall off, how much the even ones are taken out                       |
+| CHIP    | WAVE   | COLOR  | an 8-bit chip voice in the manner of the C64's sound chip (below)                               |
+| CHIPARP | WAVE   | COLOR  | the same, its chord played as an arpeggio at 50 Hz, as the old games did                        |
+
+**CHIP**: WAVE picks TRI, SAW, PULSE, NOISE, TRI&SAW, SAW&PUL (the chip's combined waveforms), RING or SYNC. COLOR is
+the pulse width (PULSE, SAW&PUL), the crush (fewer bits, 12 down to 4, and a lower rate, down to 1/8: TRI, SAW, NOISE,
+TRI&SAW), or the partner's ratio, 1–4x (RING, SYNC). The noise is a 23-bit shift register clocked by the phase.
+
+## Chords, MONO and POLY
+
+`ALGORITHM` picks the chord: UNISON, OCTAVE, FIFTH, POWER, MAJOR, MINOR, SUS2, SUS4, MAJ7, MIN7, DOM7, MIN9, ADD9, DIM,
+AUG, QUARTAL, and last **POLY**.
+
+- **MONO** (every chord): one key plays the chord; the last note wins, and letting go goes back to a note still held
+  (legato). INVERT (GLO page) raises the lowest notes an octave.
+- **POLY**: four voices, a key each, each with its own envelope and filter (and its own ENV, VELO, KEY and RAND in the
+  matrix). A fifth note takes a voice at rest, else the oldest released, else the oldest. WIDTH spreads the voices.
+
+## The pages
+
+| Button             | Page | KNOB1   | KNOB2   | KNOB3   | KNOB4   |
+| ------------------ | ---- | ------- | ------- | ------- | ------- |
+| HOME               | HOME | (engine) | (engine) | CUTOFF | RESO   |
+| ENV                | ENV  | ATTACK  | DECAY   | SUSTAIN | RELEASE |
+| LFO                | LFO  | RATE    | DEPTH   | TARGET (TIMB COLR CUT PTCH) | ENV>F (envelope to cutoff) |
+| LFO again          | LFO2 | SHAPE   | KEYSYNC (FREE KEY) | PHASE | FADE |
+| GLO                | GLO  | INVERT  | WIDTH   | GLIDE   | DRIVE   |
+| EDIT               | MTX  | ROUTE   | SOURCE  | DEST    | AMOUNT (−64..+63) |
+| ARP                | ARP  | MODE    | RATE    | OCTAVE  | GATE    |
+| SEQ                | SEQ  | TEMPO   | LENGTH  | GATE    | SYNC (INT EXT) |
+
+The middle of the screen follows the page: the engine's waveform as the modulation moves it (HOME, GLO, ARP), the
+envelope's shape and the level of the note playing (ENV), the LFO over the last 2 seconds (LFO, LFO2), the matrix's
+four routes (MTX), the 16 steps (SEQ).
+
+- **LFO**: SINE, TRI, SAW+, SAW−, SQUARE, S&H, SMOOTH. KEYSYNC KEY starts it from PHASE with each note; FADE brings it
+  in after the note's start, per voice (delayed vibrato).
+- **Matrix**: four routes. Sources LFO, S&H, ENV, VELO, KEY, MODWH, AFTER, RAND. Destinations TIMBRE, COLOR, CUTOFF,
+  RESO, PITCH (±12 semitones), AMP, WIDTH, LFORATE.
+
+## Arpeggiator and sequencer
+
+- **ARP** turns the arpeggiator on (and opens its page; on its page it turns it off). UP, DOWN, UPDN, RAND, ORDER;
+  1/4 to 1/32 with triplets; 1–4 octaves. In MONO each step is the chord; in POLY each step has its own voice.
+- **LATCH** (`SEL` + `ARP`): the notes play on after the keys are let go. A new chord after letting go of all
+  replaces them; a key added while others are held joins.
+- **SEQ**: 16 steps, 8 patterns. On the SEQ page `PRESETS` picks the pattern: at once when stopped, at the end of the
+  pattern playing when it runs. `PLAY` starts and stops; a key held while it plays transposes it (from C4). `REC`
+  records steps: each key a step, `SEL` a rest, `REC` again to end. SYNC EXT follows the MIDI clock and its start and
+  stop.
+
+## Presets and saving
+
+`PRESETS` picks preset 1–8. With unsaved changes (a `*` after the preset number) the first turn only warns; a second
+turn drops the changes, `SAVE` saves them.
+
+`SAVE` asks where to: `PRESETS` picks the slot (it shows what is there now), `SAVE` again is yes, `SEL` is no.
+
+## SHIFT (SEL)
+
+`SEL` alone does nothing; held, it is SHIFT:
+
+| With SEL held   | Does                                                         |
+| --------------- | ------------------------------------------------------------ |
+| SAVE            | load this preset's factory sound (it asks)                    |
+| PRESETS (SEQ)   | copy the pattern to another (it asks, PRESETS picks where to) |
+| REC             | empty the pattern (it asks)                                   |
+| ARP             | LATCH on or off                                               |
+| a knob          | fine: one a detent, however fast                              |
+
+## Output level, octave, MIDI
+
+- `FX`: the output level, **LINE** for audio gear or **MOD** (+12 dB into a stereo-linked limiter, up to full scale)
+  for a modular rig. Its light is on in MOD. The FM-1's own output stage sets the voltage either way: for full
+  Eurorack levels put a line-to-modular interface in between.
+- `OCT−` / `OCT+`: ±2 octaves.
+- **MIDI in** over USB and the TRS jack: notes, pitch bend (±2), CC 74 cutoff, CC 71 resonance, CC 1 (mod wheel) and
+  channel pressure for the matrix, the clock for SYNC EXT. The keys are sent out over USB MIDI.
+
+## Factory presets
+
+1. WAVE, MIN7: the envelope sweeps the wavetable
+2. SUPER, MAJOR: a key-synced, faded-in vibrato
+3. VA bass: velocity to the filter and the pulse width
+4. FM bell, MAJ7: the index falls with the envelope
+5. ADD organ: the mod wheel takes the even harmonics out
+6. WAVE warp lead: the envelope sweeps the warp, S&H steps the filter
+7. CHIPARP, MAJOR: the LFO sweeps the pulse width
+8. VA SUS2 pad: the LFO moves the stereo width
+
+## Installing, leaving, rescue
+
+- **Install**: from The Firmware Hub or the page above (Chrome or Edge, USB), or `./fm1 flash` from a computer.
+- **Leave it**: install any other firmware, or M-VAVE's V15 (the page's Rescue tab), from PRISM: it has the update
+  loader.
+- **Rescue**: hold `OCT−` while switching on (the USB rescue), then install from the page.
+- **Flash chip**: both the first units' Puya P25Q80 (`0x856014`) and the newer UC25HQ80 (`0xB36014`) are accepted.
+- **Saved data**: PRISM keeps its presets, patterns and settings in the settings area of Felucca's flash layout. Other
+  firmwares that use the same area may overwrite PRISM's saved data, and PRISM theirs: back up what you want to keep
+  before you switch. When PRISM finds data that isn't its own, it starts from its factory settings.
+
+## Building
+
+Only Docker is needed (on Apple Silicon, turn on Docker Desktop's Rosetta for x86_64/amd64 emulation):
+
+```sh
+./fm1 dev     # http://localhost:8000: the emulator, the installer, the rescue; rebuilds on every save
+./fm1 build   # build/web/ and build/prism-VERSION.fwsc
+./fm1 flash   # install the build over USB (python3 on the computer)
+```
+
+The firmware is `src/main.c`; what it can call is `platform/fm1.h`. See [docs/foma.md](docs/foma.md) for the platform,
+its rules (integers only, a short `audio()`, …) and the build options.
+
+### Tests
+
+`tools/*_test.js` run the emulator build (`build/web/firmware.wasm`) headless in Node and play PRISM through its panel:
+the engines (pitch, harmonics, stability at every setting), the levels, the matrix, the LFO's shapes, POLY, the
+arpeggiator and latch, the sequencer and its patterns (internal and MIDI clock), the dialogs and SHIFT, the screen.
+
+```sh
+node tools/play_test.js build/web/firmware.wasm
+```
+
+## License and credits
+
+GPL-3.0-only (`LICENSE`); the parts and their authors are in [LICENSING.md](LICENSING.md). PRISM's own code is
+`src/main.c` and `tools/*_test.js`. It stands on foma (konsumer), Felucca's platform (Leo Kuroshita, Hügelton
+Instruments), SLOOP (isod89) and Dinghy (zvenson). PRISM has no sound files: every sound is computed.
+
+PRISM's CHIP engine is its own take on the sound of the C64's chip; no code of other chip emulators is in it.
+"M-VAVE" and "FM-1" belong to their owners. This project is not made or endorsed by M-VAVE or by the makers of the
+instruments it was inspired by.

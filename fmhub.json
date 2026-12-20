@@ -1,0 +1,13 @@
+{
+  "what": "A chord voice after 90s/00s digital synths: seven engines (wavetable, supersaw, VA, FM, additive, 8-bit chip, chip arpeggio), one key a chord of up to four notes or 4-voice poly, a resonant filter, a mod matrix, 7 LFO shapes, an arpeggiator with latch and 8 step-sequencer patterns.",
+  "displayname": "PRISM",
+  "author": "oasi instruments",
+  "kinds": [
+    "synth",
+    "chords"
+  ],
+  "play": "https://shipbuilding.github.io/prism-fm1/",
+  "image": "docs/card.png",
+  "color": "#5AC8FF",
+  "sounds": "none"
+}
