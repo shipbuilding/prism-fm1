@@ -9,5 +9,6 @@
   "play": "https://shipbuilding.github.io/prism-fm1/",
   "image": "docs/card.png",
   "color": "#5AC8FF",
-  "sounds": "none"
+  "sounds": "none",
+  "verify": "hub-81eebdfd"
 }
