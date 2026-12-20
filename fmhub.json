@@ -1,5 +1,5 @@
 {
-  "what": "A chord voice after 90s/00s digital synths: seven engines (wavetable, supersaw, VA, FM, additive, 8-bit chip, chip arpeggio), one key a chord of up to four notes or 4-voice poly, a resonant filter, a mod matrix, 7 LFO shapes, an arpeggiator with latch and 8 step-sequencer patterns.",
+  "what": "A chord voice for modular rigs, after 90s/00s digital synths: seven engines (wavetable, supersaw, VA, FM, additive, 8-bit chip, chip arp), chords or 4-voice poly, a filter, mod matrix, 7 LFO shapes, arp with latch, 8 sequencer patterns and a hot MOD output level for Eurorack.",
   "displayname": "PRISM",
   "author": "oasi instruments",
   "kinds": [
