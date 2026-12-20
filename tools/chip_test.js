@@ -63,7 +63,7 @@ const factory = () => { X.web_buttons(1 << 3); render(2205); X.web_buttons((1 <<
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? "ok   " : "FAIL ") + msg); if (!ok) fails++; };
 
-X.web_boot();
+X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen
 render(4410);
 factory();
 turn(ENC.ALGORITHM, -9); // UNISON

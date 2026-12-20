@@ -24,7 +24,7 @@ const factory = () => { X.web_buttons(1 << 3); render(2205); X.web_buttons((1 <<
 let fails = 0;
 const check = (ok, msg) => { if (!ok) { fails++; console.log("FAIL", msg); } };
 
-X.web_boot();
+X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen
 render(4410);
 // chord: QUARTAL is 15 steps from preset 1's MIN7 (9): turn ALGORITHM +6
 for (let i = 0; i < 6; i++) X.web_encoder(1, 1);
@@ -60,7 +60,7 @@ for (let e = 0; e < 5; e++) {
 // pitch: the WAVE engine at MORPH 0 is a sine. Back to preset 1, UNISON, no LFO, cutoff open
 factory(); // preset 1's factory sound (WAVE, MIN7)
 cc(74, 127); cc(71, 0); cc(1, 0); // cutoff open, no resonance, no LFO
-for (let i = 0; i < 9; i++) { X.web_encoder(1, -1); render(64); } // MIN7 (9) -> UNISON (0)
+for (let i = 0; i < 9; i++) { X.web_encoder(1, -1); render(4410); } // MIN7 (9) -> UNISON (0), slowly: no knob acceleration
 X.web_encoder(2, -60); render(441); // MORPH to 0: the sine
 for (const [note, hz] of [[57, 220], [69, 440], [81, 880]]) {
   on(note);

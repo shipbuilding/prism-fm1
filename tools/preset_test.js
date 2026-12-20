@@ -21,7 +21,7 @@ const morph = () => { const p = fb(); let n = 0; for (let i = 198 * 240; i < 232
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? "ok   " : "FAIL ") + msg); if (!ok) fails++; };
 
-X.web_boot();
+X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen
 render(4410);
 check(engine() === "WAVE", "boot: preset 1 (WAVE)");
 // 1

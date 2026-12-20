@@ -3,7 +3,7 @@
 GPL-3.0-only (`LICENSE`), as Felucca, SLOOP and Dinghy. Whoever gets a firmware built from this gets its source too.
 
 **PRISM**: `src/main.c` (the firmware: its engines, voices, matrix, LFO, arpeggiator, sequencer and screens),
-`tools/*_test.js` and `tools/card_shot.js`, `README.md`, `README_ja.md`, `fmhub.json`, `docs/card.png`:
+`tools/*_test.js`, `tools/card_shot.js`, `tools/splash_shot.js` and `tools/card_art.py`, `README.md`, `README_ja.md`, `fmhub.json`, `docs/card.png`:
 Copyright (C) 2026 oasi instruments, GPL-3.0-only. Made from [foma](https://github.com/konsumer/foma) (konsumer),
 whose template `src/main.c` it replaces; foma's README is kept as `docs/foma.md`.
 

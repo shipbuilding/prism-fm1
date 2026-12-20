@@ -45,7 +45,7 @@ function shot(name) {
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? "ok   " : "FAIL ") + msg); if (!ok) fails++; };
 
-X.web_boot();
+X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen
 render(4410);
 // a plain sine
 turn(ENC.ALGORITHM, -9);
@@ -100,6 +100,6 @@ const saved = Uint8Array.from(new Uint8Array(mem(), X.web_store(), X.web_store_l
 X = new WebAssembly.Instance(new WebAssembly.Module(BIN), {}).exports;
 new Uint8Array(mem(), X.web_store(), saved.length).set(saved);
 X.web_store_set_len(saved.length);
-X.web_boot(); render(4410);
+X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen render(4410);
 check(topRight() >= latchLabel - 2, "after a power cycle: LATCH (and ARP) still on");
 console.log(fails ? `${fails} FAILED` : "ALL PASSED");

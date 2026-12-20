@@ -32,7 +32,7 @@ function shot(name) {
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? "ok   " : "FAIL ") + msg); if (!ok) fails++; };
 
-X.web_boot();
+X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen
 render(4410);
 const home = middle();
 press(BTN.ENV);

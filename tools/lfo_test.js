@@ -41,7 +41,7 @@ const check = (ok, msg) => { console.log((ok ? "ok   " : "FAIL ") + msg); if (!o
 
 function plain() { // a plain sine, LFO -> AMP +63 (route 1), the LFO at ~1 Hz, nothing else moving
   X.web_master(1023);
-  X.web_boot(); render(4410);
+  X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen render(4410);
   factory();
   turn(ENC.ALGORITHM, -9); // UNISON
   set(ENC.K1, 0); set(ENC.K3, 127); set(ENC.K4, 0); // MORPH 0, cutoff open, no resonance
@@ -130,7 +130,7 @@ if (OLD) {
   X = new WebAssembly.Instance(new WebAssembly.Module(NEW), {}).exports;
   new Uint8Array(mem(), X.web_store(), saved.length).set(saved);
   X.web_store_set_len(saved.length);
-  X.web_boot(); render(4410);
+  X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen render(4410);
   // MORPH on the HOME page shows 73: the white digits of KNOB1, compared with a fresh boot set to 73 by hand
   const digits = () => { const f = new Uint16Array(mem(), X.web_fb(), 240 * 240); const out = []; for (let y = 198; y < 232; y++) for (let x = 0; x < 60; x++) out.push(f[y * 240 + x]); return out.join(","); };
   const carried = digits();
@@ -140,7 +140,7 @@ if (OLD) {
   const f = new Uint16Array(mem(), X.web_fb(), 240 * 240);
   let pat5 = 0; for (let i = 40 * 240; i < 60 * 240; i++) { const v = ((f[i] >> 8) & 255) | ((f[i] & 255) << 8); if (v === rgb(255, 200, 80)) pat5++; }
   X = new WebAssembly.Instance(new WebAssembly.Module(NEW), {}).exports;
-  X.web_boot(); render(4410);
+  X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen render(4410);
   X.web_encoder(ENC.K1, 33); render(4410);
   const byHand = digits();
   check(carried === byHand, "an older save: preset 1's MORPH 73 carried over");

@@ -66,7 +66,7 @@ const P2 = [48, 0, 48, 60, 0, 48, 58, 0, 48, 0, 48, 60, 0, 55, 58, 60];
 const P3 = [60, 64, 67, 72, 67, 64, 60, 64, 62, 65, 69, 74, 69, 65, 62, 65];
 
 function boot() {
-  X.web_boot();
+  X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen
   render(4410);
 }
 boot();

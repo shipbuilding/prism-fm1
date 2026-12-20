@@ -1,6 +1,6 @@
 # PRISM
 
-![PRISM on the FM-1](docs/card.png)
+![PRISM](docs/card.png)
 
 **A multi-engine chord voice for the M-VAVE FM-1**, in the spirit of the 90s and 00s digital synths. One key plays a
 chord of up to four notes through one of seven engines, or the FM-1 becomes a 4-voice polysynth. A resonant filter,
@@ -13,7 +13,13 @@ By **oasi instruments**. Made with [foma](https://github.com/konsumer/foma) on F
 - **Install it**: from [The Firmware Hub](https://thefirmwarehub.com/), or from the page above, in Chrome or Edge
 - **Japanese manual**: [README_ja.md](README_ja.md)
 
-Status: **beta (0.x)**. Installing firmware is at your own risk.
+Version **1.0**. Installing firmware is at your own risk.
+
+## The start screen
+
+At power-on a white beam falls into a crystal and splits into the seven engines' colours, each ending in its
+waveform (about two seconds). Any key, button or knob goes straight to HOME, and what you touched works as usual;
+MIDI notes play during it too.
 
 ## The engines
 
@@ -144,7 +150,7 @@ its rules (integers only, a short `audio()`, …) and the build options.
 
 `tools/*_test.js` run the emulator build (`build/web/firmware.wasm`) headless in Node and play PRISM through its panel:
 the engines (pitch, harmonics, stability at every setting), the levels, the matrix, the LFO's shapes, POLY, the
-arpeggiator and latch, the sequencer and its patterns (internal and MIDI clock), the dialogs and SHIFT, the screen.
+arpeggiator and latch, the sequencer and its patterns (internal and MIDI clock), the dialogs and SHIFT, the screen, the start screen.
 
 ```sh
 node tools/play_test.js build/web/firmware.wasm

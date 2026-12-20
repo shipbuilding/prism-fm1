@@ -1777,6 +1777,287 @@ static void draw_all(void) {
   }
 }
 
+/* ================================================================ the start screen
+ * A white beam falls into a crystal and splits into the seven engines' colours, each ending in its waveform.
+ * About two seconds; any key, button or knob goes straight to HOME (and the key plays). */
+
+#define SPL_BG RGB(8, 10, 24)
+#define SPL_END 2400u /* ms */
+static uint8_t splash_on;
+static uint32_t splash_t0;
+static uint16_t splash_drawn; /* what is on the screen already: bits of the steps below */
+
+static const char *const SPL_BIG[5][7] = {
+    {"11110", "10001", "10001", "11110", "10000", "10000", "10000"}, /* P */
+    {"11110", "10001", "10001", "11110", "10100", "10010", "10001"}, /* R */
+    {"11111", "00100", "00100", "00100", "00100", "00100", "11111"}, /* I */
+    {"01111", "10000", "10000", "01110", "00001", "00001", "11110"}, /* S */
+    {"10001", "11011", "10101", "10101", "10001", "10001", "10001"}, /* M */
+};
+static const char SPL_SMALL_CH[] = "oasintrume ";
+static const char *const SPL_SMALL[11][7] = {
+    {"0000", "0000", "0110", "1001", "1001", "1001", "0110"},           /* o */
+    {"0000", "0000", "0110", "0001", "0111", "1001", "0111"},           /* a */
+    {"0000", "0000", "0111", "1000", "0110", "0001", "1110"},           /* s */
+    {"010", "000", "110", "010", "010", "010", "111"},                  /* i */
+    {"0000", "0000", "1110", "1001", "1001", "1001", "1001"},           /* n */
+    {"0100", "0100", "1110", "0100", "0100", "0100", "0011"},           /* t */
+    {"0000", "0000", "1011", "1100", "1000", "1000", "1000"},           /* r */
+    {"0000", "0000", "1001", "1001", "1001", "1001", "0111"},           /* u */
+    {"00000", "00000", "11110", "10101", "10101", "10101", "10101"},    /* m */
+    {"0000", "0000", "0110", "1001", "1111", "1000", "0111"},           /* e */
+    {"0000", "0000", "0000", "0000", "0000", "0000", "0000"},           /* space */
+};
+
+static const char *const *spl_small(char ch) {
+  int i = 0;
+  while (SPL_SMALL_CH[i] && SPL_SMALL_CH[i] != ch) {
+    i++;
+  }
+  return SPL_SMALL[SPL_SMALL_CH[i] ? i : 10];
+}
+
+static int spl_glyph_w(const char *const *g) {
+  int w = 0;
+  while (g[0][w]) {
+    w++;
+  }
+  return w;
+}
+
+/* one letter, k pixels a dot, with its shadow k/2 (at least 1) down and right */
+static void spl_letter(const char *const *g, int x, int y, int k, uint16_t color, uint16_t shadow) {
+  int w = spl_glyph_w(g), s = k / 2 ? k / 2 : 1;
+  for (int pass = 0; pass < 2; pass++) {
+    for (int r = 0; r < 7; r++) {
+      for (int q = 0; q < w; q++) {
+        if (g[r][q] == '1') {
+          if (pass) {
+            rect(x + q * k, y + r * k, k, k, color);
+          } else {
+            rect(x + q * k + s, y + r * k + s, k, k, shadow);
+          }
+        }
+      }
+    }
+  }
+}
+
+/* letters of PRISM up to n */
+static void spl_title(int n) {
+  const int k = 5, x0 = 120 - (29 * k) / 2;
+  for (int i = 0; i < n && i < 5; i++) {
+    spl_letter(SPL_BIG[i], x0 + i * 6 * k, 14, k, WHITE, RGB(40, 46, 110));
+  }
+}
+
+static void spl_maker(void) {
+  const char *s = "oasi instruments";
+  int cols = -1;
+  for (const char *p = s; *p; p++) {
+    cols += spl_glyph_w(spl_small(*p)) + 1;
+  }
+  int x = 120 - cols, y = 218; /* 2 pixels a dot */
+  for (const char *p = s; *p; p++) {
+    const char *const *g = spl_small(*p);
+    spl_letter(g, x, y, 2, RGB(150, 160, 190), RGB(30, 34, 70));
+    x += (spl_glyph_w(g) + 1) * 2;
+  }
+}
+
+static uint16_t spl_dim(uint16_t c, int num, int den) { /* a colour toward the background */
+  int r = (c >> 11) & 31, g = (c >> 5) & 63, b = c & 31;
+  int br = 1, bg = 2, bb = 3; /* SPL_BG */
+  r = br + (r - br) * num / den, g = bg + (g - bg) * num / den, b = bb + (b - bb) * num / den;
+  return (uint16_t)(r << 11 | g << 5 | b);
+}
+
+/* a filled triangle, row by row */
+static void spl_tri(int x0, int y0, int x1, int y1, int x2, int y2, uint16_t c) {
+  int t;
+#define SPL_SWAP(a, b) (t = a, a = b, b = t)
+  if (y1 < y0) {
+    SPL_SWAP(x0, x1), SPL_SWAP(y0, y1);
+  }
+  if (y2 < y0) {
+    SPL_SWAP(x0, x2), SPL_SWAP(y0, y2);
+  }
+  if (y2 < y1) {
+    SPL_SWAP(x1, x2), SPL_SWAP(y1, y2);
+  }
+#undef SPL_SWAP
+  if (y2 == y0) {
+    return;
+  }
+  for (int y = y0; y <= y2; y++) {
+    int xa = x0 + (x2 - x0) * (y - y0) / (y2 - y0), xb;
+    if (y < y1) {
+      xb = x0 + (x1 - x0) * (y - y0) / (y1 - y0 ? y1 - y0 : 1);
+    } else {
+      xb = x1 + (x2 - x1) * (y - y1) / (y2 - y1 ? y2 - y1 : 1);
+    }
+    if (xa > xb) {
+      t = xa, xa = xb, xb = t;
+    }
+    rect(xa, y, xb - xa + 1, 1, c);
+  }
+}
+
+#define SPL_GX 120
+#define SPL_GY 96
+#define SPL_GR 36
+/* the crystal: a hexagon of six facets lit from above; lit 0..8 */
+static void spl_gem(int lit) {
+  static const int8_t HX[6] = {0, 31, 31, 0, -31, -31}; /* 36 cos, 0.9 x 36 sin, from the top, clockwise */
+  static const int8_t HY[6] = {-32, -16, 16, 32, 16, -16};
+  static const uint8_t SHADE[6] = {95, 75, 45, 30, 50, 80};
+  for (int i = 0; i < 6; i++) {
+    int j = (i + 1) % 6, v = SHADE[i] * lit / 8;
+    uint16_t c = RGB(25 + 140 * v / 100, 30 + 165 * v / 100, 26 + 229 * v / 100);
+    spl_tri(SPL_GX, SPL_GY, SPL_GX + HX[i], SPL_GY + HY[i], SPL_GX + HX[j], SPL_GY + HY[j], c);
+  }
+  uint16_t edge = spl_dim(WHITE, 2 + lit, 14);
+  for (int i = 0; i < 6; i++) {
+    int j = (i + 1) % 6;
+    line(SPL_GX + HX[i], SPL_GY + HY[i], SPL_GX + HX[j], SPL_GY + HY[j], edge);
+    line(SPL_GX, SPL_GY, SPL_GX + HX[i], SPL_GY + HY[i], edge);
+  }
+}
+
+static int spl_ray_x(int i) { return 22 + i * 196 / 6; }
+
+/* ray i from under the crystal toward its waveform, the share f/64 of the way */
+static void spl_ray(int i, int f) {
+  int x0 = SPL_GX, y0 = SPL_GY + 18, x1 = spl_ray_x(i), y1 = 182;
+  int xe = x0 + (x1 - x0) * f / 64, ye = y0 + (y1 - y0) * f / 64;
+  uint16_t c = ECOLOR[i], glow = spl_dim(c, 1, 3);
+  line(x0 - 1, y0, xe - 1, ye, glow);
+  line(x0 + 1, y0, xe + 1, ye, glow);
+  line(x0, y0, xe, ye, c);
+}
+
+/* the engine's waveform: about two cycles, 24 x 14, centred on (cx, cy) */
+static int spl_wave_y(int e, int t) { /* t 0..40 over the glyph; -7..7 */
+  uint32_t ph = (uint32_t)t * (0xFFFFFFFFu / 20); /* two cycles */
+  int32_t y;
+  switch (e) {
+  case E_WAVE:
+    y = (sine(ph) * 7 + sine(ph * 3) * 3) / 10;
+    break;
+  case E_SUPER: {
+    int32_t s = 0;
+    static const uint16_t DET[3] = {1000, 1030, 970};
+    for (int d = 0; d < 3; d++) {
+      s += (int32_t)((((uint32_t)t * DET[d] / 20) % 1000) * 2) - 1000;
+    }
+    y = s * 32767 / 3000;
+    break;
+  }
+  case E_VA:
+    y = (ph >> 24) < 90 ? 32767 : -32767;
+    break;
+  case E_FM:
+    y = sine(ph + (uint32_t)(sine(ph) * 29204)); /* index 1.4 */
+    break;
+  case E_ADD:
+    y = (sine(ph) + sine(ph * 2) / 2 + sine(ph * 3) / 3 + sine(ph * 5) / 5) * 6 / 10;
+    break;
+  case E_CHIP: { /* a triangle in steps */
+    int32_t tri = (int32_t)((ph >> 16) < 32768 ? (ph >> 16) : 65535 - (ph >> 16)) * 2 - 32767;
+    y = (tri / 10923) * 10922;
+    break;
+  }
+  default: {
+    static const int16_t ARP[4] = {32767, -9830, 16384, -32767};
+    y = ARP[(t * 4 / 20) & 3];
+    break;
+  }
+  }
+  return -(int)(y * 7 / 32767);
+}
+
+static void spl_wave(int e) {
+  int cx = spl_ray_x(e), cy = 196, px = 0, py = 0;
+  for (int t = 0; t <= 40; t++) {
+    int x = cx - 12 + t * 24 / 40, y = cy + spl_wave_y(e, t);
+    if (t) {
+      line(px, py, x, y, ECOLOR[e]);
+    }
+    px = x, py = y;
+  }
+}
+
+/* the steps, by time (ms): letters 0..400, beam 400..550, crystal 450..700, rays 650..1300, waves 1200..1550,
+ * maker 1600 */
+static void splash_frame(void) {
+  uint32_t t = millis() - splash_t0;
+  if (!(splash_drawn & 1)) {
+    clear(SPL_BG);
+    splash_drawn |= 1;
+  }
+  static uint8_t letters, lit, rays[E_COUNT];
+  static uint8_t waves;
+  int n = t < 400 ? (int)(t / 80) + 1 : 5;
+  if (n > letters) {
+    spl_title(n);
+    letters = (uint8_t)n;
+  }
+  if (t >= 400 && !(splash_drawn & 2)) {
+    rect(119, 58, 3, 5, RGB(180, 185, 220));
+    rect(120, 58, 1, 5, WHITE);
+    splash_drawn |= 2;
+  }
+  if (t >= 450) {
+    int l = t >= 700 ? 8 : (int)(t - 450) * 8 / 250;
+    if (l > lit) {
+      spl_gem(l);
+      lit = (uint8_t)l;
+    }
+  }
+  int grew = 0;
+  for (int i = 0; i < E_COUNT; i++) {
+    int start = 650 + i * 60;
+    if (t < (uint32_t)start) {
+      continue;
+    }
+    int f = t >= (uint32_t)start + 280 ? 64 : (int)(t - start) * 64 / 280;
+    if (f > rays[i]) {
+      spl_ray(i, f);
+      rays[i] = (uint8_t)f;
+      grew = 1;
+    }
+  }
+  if (grew) {
+    spl_gem(lit); /* the rays leave from under the crystal: it covers their starts */
+  }
+  for (int i = waves; i < E_COUNT && t >= 1200u + i * 50u; i++) {
+    spl_wave(i);
+    waves = (uint8_t)(i + 1);
+  }
+  if (t >= 1600 && !(splash_drawn & 4)) {
+    spl_maker();
+    splash_drawn |= 4;
+  }
+}
+
+/* anything touched: the start screen is over */
+static int splash_touched(void) {
+  if (buttons()) {
+    return 1;
+  }
+  for (int k = 0; k < KEY_COUNT; k++) {
+    if (key_held(k)) {
+      return 1;
+    }
+  }
+  for (int e = 0; e < ENC_COUNT; e++) {
+    if (encoder(e)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 /* ================================================================ setup / loop */
 
 static int accel(int e, int32_t detents) {
@@ -1904,7 +2185,7 @@ void setup(void) {
   update_add();
   clock_setup();
   led_backlight(1);
-  draw_all();
+  splash_on = 1, splash_t0 = millis(); /* the start screen first; loop() draws it */
   print("PRISM ready");
 }
 
@@ -1935,6 +2216,24 @@ void loop(void) {
   int base = KEY_FIRST_NOTE + 12 * store.octave;
   uint8_t st, d1, d2;
   int shift = button_held(BTN_SEL); /* SEL held: SHIFT (fine knobs; SAVE PRESETS REC do their other things) */
+
+  if (splash_on) { /* the start screen: until it ends, or anything is touched (which then works as usual) */
+    if (splash_touched() || millis() - splash_t0 >= SPL_END) {
+      splash_on = 0;
+      want_all = 1;
+    } else {
+      while (midi_read(&st, &d1, &d2)) { /* notes still play */
+        uint8_t t = st & 0xF0;
+        if (t == 0x90 && d2) {
+          note_on(d1, d2);
+        } else if (t == 0x80 || t == 0x90) {
+          note_off(d1);
+        }
+      }
+      splash_frame();
+      return;
+    }
+  }
 
   /* notes from the keys and MIDI; while step recording, a key is also the next step */
   for (int k = 0; k < KEY_COUNT; k++) {

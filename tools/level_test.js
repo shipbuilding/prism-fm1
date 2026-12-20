@@ -29,7 +29,7 @@ function measure() {
 }
 const press = (b) => { X.web_buttons(1 << b); render(441); X.web_buttons(0); render(441); };
 const BTN_FX = 2, ENC_PRESETS = 6;
-X.web_boot();
+X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen
 render(4410);
 let fails = 0;
 const rows = [];

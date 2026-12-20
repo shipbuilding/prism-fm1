@@ -73,7 +73,7 @@ function stats(L, R) {
 }
 
 const NAMES = ["1-wave-min7", "2-supersaw-major", "3-va-bass", "4-fm-bell", "5-additive-organ", "6-warp-lead", "7-chip-arp", "8-va-sus2-pad"];
-X.web_boot();
+X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen
 render(SR / 10);
 png(path.join(outDir, "screen-boot.png"));
 const report = {};
