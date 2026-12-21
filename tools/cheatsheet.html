@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<!-- PRISM cheat sheet: open in Chrome (#ja: Japanese). PDF: print, A4 landscape, no margins. PNG: 1123 x 794 at scale 2 -->
+<html>
+<head>
+<meta charset="utf-8">
+<title>PRISM cheat sheet</title>
+<style>
+@page { size: A4 landscape; margin: 0 }
+:root { --bg: #0d0f1c; --panel: #161a2c; --line: #2a3050; --ink: #e9ebf5; --dim: #9aa0bd; --wave: #5ac8ff; --super: #ff6ebe; --va: #ffaa3c; --fm: #82ff8c; --add: #be96ff; --chip: #e6ff5a; --arp: #5affdc }
+* { box-sizing: border-box; margin: 0; padding: 0 }
+html, body { width: 297mm; height: 210mm; background: var(--bg); color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact }
+body { font: 8.1pt/1.32 Inter, "Noto Sans CJK JP", sans-serif; padding: 7mm 8mm 6mm; display: flex; flex-direction: column; gap: 3.2mm }
+body.ja { font-family: "Noto Sans CJK JP", Inter, sans-serif; font-size: 7.8pt }
+header { display: flex; align-items: flex-end; gap: 5mm; border-bottom: 1.4px solid var(--line); padding-bottom: 2.4mm }
+header h1 { font: 800 25pt/1 Inter, sans-serif; letter-spacing: .08em }
+header .sub { color: var(--dim); font-size: 9pt; padding-bottom: 1mm }
+header .bar { margin-left: auto; display: flex; height: 6mm; width: 70mm; border-radius: 1mm; overflow: hidden }
+header .bar i { flex: 1 }
+main { flex: 1; display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 3.6mm; min-height: 0 }
+.col { display: flex; flex-direction: column; gap: 3mm; min-height: 0 }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 2mm; padding: 2.4mm 3mm }
+h2 { font: 700 8.6pt/1.1 Inter, "Noto Sans CJK JP", sans-serif; letter-spacing: .06em; color: var(--wave); margin-bottom: 1.6mm; text-transform: uppercase }
+body.ja h2 { text-transform: none; letter-spacing: .02em }
+table { width: 100%; border-collapse: collapse }
+td, th { padding: .55mm 1mm .55mm 0; vertical-align: top; text-align: left }
+th { color: var(--dim); font-weight: 600; font-size: 7pt }
+tr + tr td { border-top: 1px solid #222844 }
+td.k { white-space: nowrap; font-weight: 700; width: 1%; padding-right: 2.2mm }
+kbd { font: 700 7.2pt/1 Inter, sans-serif; background: #2b3150; border: 1px solid #454d75; border-radius: .9mm; padding: .35mm 1mm; white-space: nowrap }
+.dim { color: var(--dim) }
+.sw { display: inline-block; width: 2.4mm; height: 2.4mm; border-radius: .5mm; margin-right: 1.2mm; vertical-align: -.2mm }
+.pages td { font-size: 7.3pt }
+.pages td.k { color: var(--chip) }
+.tags { display: flex; flex-wrap: wrap; gap: .9mm }
+.tags span { border: 1px solid var(--line); border-radius: .8mm; padding: .2mm 1.1mm; font-size: 7pt; white-space: nowrap }
+p + p, .tags + p, p + .tags { margin-top: 1.2mm }
+ol { padding-left: 4mm }
+footer { display: flex; color: var(--dim); font-size: 7pt; gap: 6mm }
+footer span:last-child { margin-left: auto }
+</style>
+</head>
+<body>
+<header>
+  <h1>PRISM</h1>
+  <div class="sub" id="sub"></div>
+  <div class="bar"><i style="background:var(--wave)"></i><i style="background:var(--super)"></i><i style="background:var(--va)"></i><i style="background:var(--fm)"></i><i style="background:var(--add)"></i><i style="background:var(--chip)"></i><i style="background:var(--arp)"></i></div>
+</header>
+<main id="main"></main>
+<footer><span id="f1"></span><span id="f2"></span><span>oasi instruments · github.com/shipbuilding/prism-fm1</span></footer>
+<script>
+const ja = location.hash === '#ja'
+if (ja) document.body.classList.add('ja'), document.documentElement.lang = 'ja'
+const T = (en, j) => (ja ? j : en)
+const K = (s) => s.split('+').map((x) => `<kbd>${x}</kbd>`).join('+')
+const rows = (r) => `<table>${r.map(([a, b]) => `<tr><td class="k">${a}</td><td>${b}</td></tr>`).join('')}</table>`
+const sec = (h, body) => `<section><h2>${h}</h2>${body}</section>`
+const E = [
+  ['wave', 'WAVE', 'MORPH', 'WARP', T('8 waves morphing; WARP stretches the phase (sync-like)', '8種の波形をモーフィング。WARPは位相を引き伸ばす（シンク風）')],
+  ['super', 'SUPER', 'DETUNE', 'MIX', T('7 detuned saws; MIX sets the side saws', '7本のノコギリ波。MIXはサイドの音量')],
+  ['va', 'VA', 'PWM', 'DETUNE', T('saw + pulse, 2 oscillators', 'ノコギリ＋パルスの2オシレーター')],
+  ['fm', 'FM', 'INDEX', 'RATIO', T('2-op FM, 12 ratios 0.5–8', '2オペレーターFM。比率0.5〜8の12段階')],
+  ['add', 'ADD', 'BRIGHT', 'ODD', T('16 harmonics; ODD thins the even ones', '16倍音の加算合成。ODDで偶数倍音を削る')],
+  ['chip', 'CHIP', 'WAVE', 'COLOR', T('SID-style 8-bit: 8 waves, see below', 'SID風8bit。8種の波形（下記）')],
+  ['arp', 'CHIPARP', 'WAVE', 'COLOR', T('CHIP, a chord played as a 50 Hz arpeggio', 'CHIPの和音を50Hzで切り替えるチップアルペジオ')]
+]
+const pages = [
+  ['HOME', 'TIMBRE', 'COLOR', 'CUTOFF', 'RESO'],
+  ['ENV', 'ATTACK', 'DECAY', 'SUSTAIN', 'RELEASE'],
+  ['LFO', 'RATE', 'DEPTH', 'TARGET', 'ENV&gt;F'],
+  ['LFO2', 'SHAPE', 'KEYSYNC', 'PHASE', 'FADE'],
+  ['GLO', 'INVERT', 'WIDTH', 'GLIDE', 'DRIVE'],
+  ['MTX', 'ROUTE', 'SOURCE', 'DEST', 'AMOUNT'],
+  ['ARP', 'MODE', 'RATE', 'OCTAVE', 'GATE'],
+  ['SEQ', 'TEMPO', 'LENGTH', 'GATE', 'SYNC']
+]
+const col1 =
+  sec(T('Buttons', 'ボタン'), rows([
+    [K('HOME') + ' ' + K('ENV') + ' ' + K('GLO'), T('the knob pages', 'ノブのページ')],
+    [K('LFO'), T('LFO page; again: LFO2 (shape)', 'LFOページ。もう一度でLFO2（波形）')],
+    [K('EDIT'), T('MTX: the modulation matrix', 'MTX：モジュレーションマトリックス')],
+    [K('ARP'), T('arpeggiator on (its page); on its page: off', 'アルペジエーターON（ページが開く）。ページで押すとOFF')],
+    [K('SEQ'), T('sequencer page: 16-step grid', 'シーケンサーのページ（16ステップ）')],
+    [K('PLAY'), T('start / stop (blinks on the beat)', '開始／停止（拍に合わせて点滅）')],
+    [K('REC'), T('step record (stopped): keys, SEL a rest', 'ステップ録音（停止中）。鍵盤で入力、SELで休符')],
+    [K('SAVE'), T('save dialog (blinks: unsaved)', '保存の確認画面（点滅＝未保存）')],
+    [K('FX'), T('output LINE / MOD (+12 dB, limited)', '出力 LINE / MOD（+12dB、リミッター付き）')],
+    ['<kbd>OCT−</kbd> <kbd>OCT+</kbd>', T('octave ±2', 'オクターブ±2')],
+    [K('SEL'), T('SHIFT (alone: nothing; a dialog: NO)', 'SHIFT（単独では何もしない。確認画面ではNO）')]
+  ])) +
+  sec(T('Knobs on the left', '左のノブ'), rows([
+    ['SELECT', T('engine (7)', 'エンジン（7種）')],
+    ['ALGORITHM', T('chord (16), last: POLY (4 voices)', 'コード（16種）。最後がPOLY（4ボイス）')],
+    ['PRESETS', T('preset 1–8; on SEQ: pattern 1–8', 'プリセット1〜8。SEQページではパターン1〜8')]
+  ])) +
+  sec(T('Shift: hold SEL', 'SHIFT：SELを押しながら'), rows([
+    [K('SEL+SAVE'), T('load the factory sound', '工場出荷時の音を読み込む')],
+    [K('SEL+PRESETS'), T('(SEQ) copy the pattern', '（SEQ）パターンをコピー')],
+    [K('SEL+REC'), T('empty the pattern', 'パターンを空にする')],
+    [K('SEL+ARP'), T('arp LATCH on / off', 'アルペジオのLATCH ON／OFF')],
+    [K('SEL') + '+' + T('knob', 'ノブ'), T('fine: one step at a time', '微調整（1目盛りずつ）')]
+  ]))
+const col2 =
+  sec(T('The four knobs, page by page', '4つのノブ（ページごと）'), `<table class="pages"><tr><th></th><th>KNOB1</th><th>KNOB2</th><th>KNOB3</th><th>KNOB4</th></tr>${pages.map((r) => `<tr><td class="k">${r[0]}</td>${r.slice(1).map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>
+  <p class="dim">${T('TARGET: TIMB COLR CUT PTCH · SHAPE: SINE TRI SAW+ SAW− SQUARE S&amp;H SMOOTH · ARP MODE: UP DOWN UPDN RAND ORDER · RATE 1/4–1/32 · SYNC: INT / EXT (MIDI clock)', 'TARGET：TIMB COLR CUT PTCH ／ SHAPE：SINE TRI SAW+ SAW− SQUARE S&amp;H SMOOTH ／ ARPのMODE：UP DOWN UPDN RAND ORDER ／ RATE 1/4〜1/32 ／ SYNC：INT／EXT（MIDIクロック）')}</p>`) +
+  sec(T('Engines: HOME KNOB1 / KNOB2', 'エンジン（HOMEのKNOB1／KNOB2）'), `<table>${E.map(([c, n, a, b, d]) => `<tr><td class="k"><span class="sw" style="background:var(--${c})"></span>${n}</td><td class="k">${a}</td><td class="k">${b}</td><td class="dim">${d}</td></tr>`).join('')}</table>
+  <p><b>CHIP WAVE</b> <span class="dim">${T('(COLOR does)', '（COLORの働き）')}</span></p>
+  <div class="tags"><span>TRI · CRUSH</span><span>SAW · CRUSH</span><span>PULSE · WIDTH</span><span>NOISE · CRUSH</span><span>TRI&amp;SAW · CRUSH</span><span>SAW&amp;PUL · WIDTH</span><span>RING · RATIO</span><span>SYNC · RATIO</span></div>`) +
+  sec(T('Chords: ALGORITHM', 'コード（ALGORITHM）'), `<div class="tags">${'UNISON OCTAVE FIFTH POWER MAJOR MINOR SUS2 SUS4 MAJ7 MIN7 DOM7 MIN9 ADD9 DIM AUG QUARTAL'.split(' ').map((c) => `<span>${c}</span>`).join('')}<span style="border-color:var(--wave);color:var(--wave)">POLY</span></div>
+  <p class="dim">${T('MONO: one key, one chord; last key wins, legato back to held keys. POLY: 4 voices, each its own envelope and filter.', 'MONO：1鍵で和音。最後に押した鍵が優先、離すと押している鍵へレガート。POLY：4ボイス、音ごとにエンベロープとフィルター。')}</p>`)
+const col3 =
+  sec(T('Matrix: EDIT', 'マトリックス（EDIT）'), `<p>${T('4 routes: SOURCE → DEST × AMOUNT (−64…+63), saved per preset; adds to the LFO page’s TARGET.', '4本のルート：SOURCE → DEST × AMOUNT（−64〜+63）。プリセットごとに保存。LFOページのTARGETと足し合わされる。')}</p>
+  <p class="dim">SOURCE</p><div class="tags">${'LFO S&amp;H ENV VELO KEY MODWH AFTER RAND'.split(' ').map((c) => `<span>${c}</span>`).join('')}</div>
+  <p class="dim">DEST</p><div class="tags">${'TIMBRE COLOR CUTOFF RESO PITCH AMP WIDTH LFORATE'.split(' ').map((c) => `<span>${c}</span>`).join('')}</div>`) +
+  sec(T('Save', '保存'), `<ol><li>${T('SAVE: the dialog, target P1–P8', 'SAVE：確認画面（保存先P1〜P8）')}</li><li>${T('PRESETS: another target (shows what it holds)', 'PRESETS：保存先を変える（今の中身が出る）')}</li><li>${T('SAVE again: YES · SEL: NO (15 s: NO)', 'もう一度SAVE：YES ／ SEL：NO（15秒でNO）')}</li></ol>
+  <p class="dim">${T('Unsaved (*) and PRESETS turned: SAVE? — turn again to discard, SAVE to keep.', '未保存（*）でPRESETSを回すと「SAVE?」。もう一度回すと破棄、SAVEで保存へ。')}</p>`) +
+  sec(T('Sequencer & arp', 'シーケンサーとアルペジオ'), rows([
+    [T('patterns', 'パターン'), T('8; PRESETS on SEQ; while playing: at the end of the bar', '8つ。SEQページのPRESETSで選ぶ。再生中は小節の終わりで切り替え')],
+    [T('transpose', '移調'), T('a key while playing (from C4)', '再生中に鍵を押す（C4基準）')],
+    [T('record', '録音'), T('REC, keys, SEL = rest, REC ends (16: ends)', 'REC→鍵盤、SELで休符、RECで終了（16で自動終了）')],
+    ['LATCH', T('SEL+ARP; new chord after letting go replaces', 'SEL＋ARP。全部離してから弾くと入れ替わる')]
+  ])) +
+  sec('MIDI', rows([
+    ['CC74 / CC71', T('cutoff / resonance', 'カットオフ／レゾナンス')],
+    ['CC1 · AT', T('MODWH · AFTER sources', 'マトリックスのMODWH・AFTER')],
+    ['PB', T('±2 semitones', '±2半音')],
+    [T('clock', 'クロック'), T('SEQ SYNC EXT: clock, start, stop', 'SEQのSYNC EXTでクロック・スタート・ストップ')]
+  ]))
+document.getElementById('main').innerHTML = `<div class="col">${col1}</div><div class="col">${col2}</div><div class="col">${col3}</div>`
+document.getElementById('sub').textContent = T('cheat sheet · multi-engine chord voice for the M-VAVE FM-1 · v1.1', 'チートシート ・ M-VAVE FM-1用マルチエンジン・コードボイス ・ v1.1')
+document.getElementById('f1').textContent = T('Rescue: hold OCT− while switching on (USB rescue).', '復旧：OCT−を押しながら電源を入れるとUSBレスキュー。')
+document.getElementById('f2').textContent = T('Try it in a browser: shipbuilding.github.io/prism-fm1', 'ブラウザで試す：shipbuilding.github.io/prism-fm1')
+</script>
+</body>
+</html>

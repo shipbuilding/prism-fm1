@@ -12,6 +12,7 @@ By **oasi instruments**. Made with [foma](https://github.com/konsumer/foma) on F
 - **Try it in your browser**: <https://shipbuilding.github.io/prism-fm1/> (the same firmware, compiled to WebAssembly)
 - **Install it**: from [The Firmware Hub](https://thefirmwarehub.com/), or from the page above, in Chrome or Edge
 - **Japanese manual**: [README_ja.md](README_ja.md)
+- **Cheat sheet** (one A4 page): [PNG](docs/cheatsheet.png) · [PDF](docs/cheatsheet.pdf) · Japanese: [PNG](docs/cheatsheet_ja.png) · [PDF](docs/cheatsheet_ja.pdf)
 
 Version **1.1**. Installing firmware is at your own risk.
 

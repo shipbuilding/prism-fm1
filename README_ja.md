@@ -2,6 +2,10 @@
 
 foma（https://github.com/konsumer/foma）をベースにした、M-VAVE FM-1用のカスタムファームウェアです（バージョン1.1、制作：oasi instruments）。鍵盤1つで最大4音のコードを鳴らすか、4ボイスのポリシンセとして弾けます。音源エンジンは7種類（WAVE、SUPER、VA、FM、ADD、CHIP、CHIPARP）から選べ、フィルター、ADSR、LFO、モジュレーションマトリクス、アルペジエーター、シーケンサーを備えています。プリセットは8つあります。
 
+チートシート（A4・1枚）：[PNG](docs/cheatsheet_ja.png) ・ [PDF](docs/cheatsheet_ja.pdf)（英語版：[PNG](docs/cheatsheet.png) ・ [PDF](docs/cheatsheet.pdf)）
+
+[![PRISMチートシート](docs/cheatsheet_ja.png)](docs/cheatsheet_ja.pdf)
+
 ## 起動画面
 
 電源を入れると、白い光が結晶に差し込み、7つのエンジンの色に分かれて、それぞれの波形にたどり着きます（約2秒）。どれかのキー、ボタン、ノブに触るとすぐHOMEに切り替わり、触った操作もそのまま効きます。起動画面のあいだも、MIDIのノートは鳴ります。
