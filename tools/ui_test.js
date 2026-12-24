@@ -118,6 +118,16 @@ m.hold(BTN.FX, 0);
 // a key pressed with FX, FX let go first: no note either
 m.hold(BTN.FX, 1); m.keyRaw(7, 1); m.hold(BTN.FX, 0); m.render(4410);
 check(rms(m.render(4410)) < 0.001, "FX let go before the key: still no note"); m.keyRaw(7, 0);
+// ARP's light: the arpeggiator, whatever the page
+{
+  const a = machine(FW), lit = () => (a.X.web_led_buttons() >> BTN.ARP) & 1, seen = [lit()];
+  a.press(BTN.ARP); seen.push(lit()); // on, and its page
+  a.press(BTN.HOME); seen.push(lit()); // still on, elsewhere
+  a.press(BTN.ARP); a.hold(BTN.ARP, 1); a.render(SR); a.hold(BTN.ARP, 0); seen.push(lit()); // its page, then a long press: off
+  a.press(BTN.ARP); seen.push(lit());
+  a.press(BTN.ARP); a.press(BTN.HOME); seen.push(lit());
+  check(seen.join("") === "011010", `ARP's light is the arpeggiator's, on its page too (${seen.join(" ")})`);
+}
 // patterns, ARP, LATCH
 for (let i = 0; i < 8; i++) { map_key(BLACK[i]); m.render(SR * 3); if (m.store()[P.cur] !== i) bad.push("P" + (i + 1)); }
 check(!bad.length, `FX + the first 8 black keys: patterns 1..8${bad.length ? " (not: " + bad + ")" : ""}`);
