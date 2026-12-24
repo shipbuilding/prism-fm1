@@ -3261,8 +3261,8 @@ void loop(void) {
   /* lights: the page, the octave, ARP, PLAY on the beat, REC, SAVE while unsaved, the keys sounding */
   for (int t = 0; t < TABS; t++) {
     int p = TAB_PAGE[t];
-    led_button(PGBTN[p], p == PG_ARP ? store.arp_on & ARP_ON /* on or off, also on its own page */
-                                     : p == page || (p == PG_LFO && page == PG_LFO2) || (p == PG_GLO && page == PG_OUT));
+    led_button(PGBTN[p], p == page || (p == PG_LFO && page == PG_LFO2) || (p == PG_GLO && page == PG_OUT) ||
+                             (p == PG_ARP && (store.arp_on & ARP_ON)));
   }
   led_button(BTN_OCT_DOWN, store.octave < 0);
   led_button(BTN_OCT_UP, store.octave > 0);

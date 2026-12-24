@@ -1,17 +1,5 @@
 # Changes
 
-## 1.3
-
-- Fixed: the `ARP` light stayed on after the arpeggiator was turned off on its own page. It is now lit only while the arpeggiator is on.
-
-Saved data is the same as 1.2's.
-
-### 日本語
-
-- 修正：ARPのページでアルペジエーターをオフにしても、`ARP`のランプが点いたままになる不具合を直しました。ランプは、アルペジエーターがオンのときだけ点きます。
-
-保存データの形式は1.2と同じです。
-
 ## 1.2
 
 PRISM 1.2 adds an effect to every sound, a quicker way to pick chords and patterns, and a new set of factory patterns.
