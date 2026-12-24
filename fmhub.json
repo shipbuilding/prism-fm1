@@ -1,6 +1,6 @@
 {
-  "what": "A chord voice for modular rigs, after 90s/00s digital synths: seven engines (wavetable, supersaw, VA, FM, additive, 8-bit chip, chip arp), chords or 4-voice poly, filter, mod matrix, LFO, arp with latch, 8 sequencer patterns, delay, reverb or shimmer per preset, and a hot MOD output for Eurorack.",
-  "displayname": "PRISM",
+  "what": "A chord voice for modular rigs, inspired by the ALM Busy Circuits MCO MkII (not affiliated with ALM). Seven engines: wavetable, supersaw, VA, FM, additive, 8-bit chip, chip arp. Chords or 4-voice poly, filter, mod matrix, arp, 8 patterns, delay, reverb or shimmer, hot MOD output for Eurorack.",
+  "displayname": "PRISM (inspired by ALM MCO MkII)",
   "author": "oasi instruments",
   "kinds": [
     "synth",
