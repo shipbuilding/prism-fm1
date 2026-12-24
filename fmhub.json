@@ -7,6 +7,7 @@
     "chords"
   ],
   "play": "https://shipbuilding.github.io/prism-fm1/",
+  "cheat": "https://github.com/shipbuilding/prism-fm1/blob/main/docs/cheatsheet.pdf",
   "image": "docs/card.png",
   "color": "#5AC8FF",
   "sounds": "none",
