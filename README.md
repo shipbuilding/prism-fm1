@@ -7,6 +7,8 @@ chord of up to four notes through one of seven engines, or the FM-1 becomes a 4-
 an ADSR, an LFO with seven shapes, a 4-route modulation matrix, an arpeggiator with latch, a 16-step sequencer
 with 8 patterns and an effect (delay, reverb or shimmer). Eight presets, kept in flash.
 
+Inspired by the ALM Busy Circuits MCO MkII (not affiliated with ALM).
+
 By **oasi instruments**. Made with [foma](https://github.com/konsumer/foma) on Felucca's platform. GPL-3.0-only.
 
 - **Try it in your browser**: <https://shipbuilding.github.io/prism-fm1/> (the same firmware, compiled to WebAssembly)
