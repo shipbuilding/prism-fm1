@@ -1,5 +1,5 @@
 {
-  "what": "A chord voice for modular rigs, after 90s/00s digital synths: seven engines (wavetable, supersaw, VA, FM, additive, 8-bit chip, chip arp), chords or 4-voice poly, a filter, mod matrix, 7 LFO shapes, arp with latch, 8 sequencer patterns, a tempo-synced delay, reverb or shimmer per preset, and a hot MOD output level for Eurorack.",
+  "what": "A chord voice for modular rigs, after 90s/00s digital synths: seven engines (wavetable, supersaw, VA, FM, additive, 8-bit chip, chip arp), chords or 4-voice poly, filter, mod matrix, LFO, arp with latch, 8 sequencer patterns, delay, reverb or shimmer per preset, and a hot MOD output for Eurorack.",
   "displayname": "PRISM",
   "author": "oasi instruments",
   "kinds": [
@@ -10,6 +10,6 @@
   "image": "docs/card.png",
   "color": "#5AC8FF",
   "sounds": "none",
-  "video": "https://www.youtube.com/watch?v=JbqSH4-loks",
+  "video": "https://www.youtube.com/watch?v=qy3r_5i_4M0",
   "verify": "hub-81eebdfd"
 }
