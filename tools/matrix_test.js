@@ -36,13 +36,14 @@ function freq(a) {
 }
 // the factory sound of this preset: SEL held (SHIFT) + SAVE, then SAVE (YES); then the message goes
 const factory = () => { X.web_buttons(1 << 3); render(2205); X.web_buttons((1 << 3) | (1 << 9)); render(2205); X.web_buttons(1 << 3); render(2205); X.web_buttons(0); render(2205); X.web_buttons(1 << 9); render(2205); X.web_buttons(0); render(Math.round(44100 * 1.4)); };
+const dry = () => { X.web_buttons(4); render(2205); X.web_buttons(0); render(2205); X.web_encoder(2, -4); render(2205); X.web_buttons(1 << 8); render(2205); X.web_buttons(0); render(2205); }; // the effect off
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? "ok   " : "FAIL ") + msg); if (!ok) fails++; };
 
 X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen
 render(4410);
 // a plain sine: preset 1's factory sound, UNISON, MORPH 0, cutoff open, no resonance, no LFO
-factory();
+factory(); dry();
 turn(ENC.ALGORITHM, -9); // MIN7 -> UNISON
 turn(ENC.K1, -127); turn(ENC.K3, 127); turn(ENC.K4, -127);
 press(BTN.LFO); turn(ENC.K2, -127);
@@ -89,7 +90,8 @@ off(45); modwh(0); render(SR * 2);
 check(h1 > h0 * 3, `MODWH->CUTOFF: brightness ${h0.toFixed(3)} -> ${h1.toFixed(3)}`);
 
 // 4. ENV -> TIMBRE on WAVE: preset 1's own route 1 (ENV -> MORPH +40), its sound as it decays
-factory(); // the factory sound again
+factory(); dry(); // the factory sound again
+press(BTN.LFO); turn(ENC.K2, -127); press(BTN.HOME); // but the LFO, on MORPH too
 on(60);
 const early = render(SR / 20); render(SR / 2); const late = render(SR / 20);
 off(60); render(SR * 3);

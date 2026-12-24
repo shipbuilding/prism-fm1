@@ -24,7 +24,12 @@ function render(frames) {
 const ENC = { SELECT: 0, ALGORITHM: 1, K1: 2, K2: 3, K3: 4, K4: 5, PRESETS: 6 };
 const BTN = { SEL: 3, ENV: 4, LFO: 5, EDIT: 6, HOME: 8, SAVE: 9 };
 const press = (b) => { X.web_buttons(1 << b); render(2205); X.web_buttons(0); render(2205); };
-const turn = (e, n) => { X.web_encoder(e, n); render(8820); }; // 200 ms: no knob acceleration between turns
+const turn = (e, n) => { // a knob with SEL held (SHIFT): one a detent, however fast
+  const knob = e >= 2 && e <= 5;
+  if (knob) { X.web_buttons(8); render(441); }
+  X.web_encoder(e, n); render(8820);
+  if (knob) { X.web_buttons(0); render(441); }
+};
 const set = (e, v) => { turn(e, -127); turn(e, v); }; // a knob to a value from 0
 const note = (on) => X.web_keys(on ? 1 << 26 : 0); // G5: 56.25 samples a cycle, 4 of them a window
 // the level every 5 ms over a stretch, 0..1 of its own range
@@ -36,13 +41,14 @@ function envelope(secs) {
 }
 // the factory sound of this preset: SEL held (SHIFT) + SAVE, then SAVE (YES); then the message goes
 const factory = () => { X.web_buttons(1 << 3); render(2205); X.web_buttons((1 << 3) | (1 << 9)); render(2205); X.web_buttons(1 << 3); render(2205); X.web_buttons(0); render(2205); X.web_buttons(1 << 9); render(2205); X.web_buttons(0); render(Math.round(44100 * 1.4)); };
+const dry = () => { X.web_buttons(4); render(2205); X.web_buttons(0); render(2205); X.web_encoder(2, -4); render(2205); X.web_buttons(1 << 8); render(2205); X.web_buttons(0); render(2205); }; // the effect off
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? "ok   " : "FAIL ") + msg); if (!ok) fails++; };
 
 function plain() { // a plain sine, LFO -> AMP +63 (route 1), the LFO at ~1 Hz, nothing else moving
   X.web_master(1023);
   X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen render(4410);
-  factory();
+  factory(); dry();
   turn(ENC.ALGORITHM, -9); // UNISON
   set(ENC.K1, 0); set(ENC.K3, 127); set(ENC.K4, 0); // MORPH 0, cutoff open, no resonance
   press(BTN.ENV); set(ENC.K1, 0); set(ENC.K3, 127); // attack 0, sustain full
@@ -56,7 +62,7 @@ function plain() { // a plain sine, LFO -> AMP +63 (route 1), the LFO at ~1 Hz, 
 // ---- 1. the shapes
 plain();
 const SHAPES = ["SINE", "TRI", "SAW+", "SAW-", "SQUARE", "S&H", "SMOOTH"];
-const VAL = [9, 27, 45, 64, 82, 100, 118];
+const VAL = [0, 1, 2, 3, 4, 5, 6]; // a shape a detent
 const res = {};
 note(1);
 for (let s = 0; s < 7; s++) {
@@ -119,10 +125,10 @@ if (OLD) {
   let O = new WebAssembly.Instance(new WebAssembly.Module(OLD), {}).exports;
   const omem = () => O.memory.buffer;
   const orender = (n) => { for (let d = 0; d < n; d += 1024) O.web_render(Math.min(1024, n - d)); };
-  O.web_boot(); orender(4410);
+  O.web_boot(); orender(Math.round(44100 * 2.6)); // past the start screen
   const op = (b) => { O.web_buttons(1 << b); orender(2205); O.web_buttons(0); orender(2205); };
   O.web_encoder(ENC.K1, 33); orender(4410); // preset 1: MORPH 40 -> 73
-  op(BTN.SAVE);
+  op(BTN.SAVE); op(BTN.SAVE); // the dialog, YES
   O.web_buttons(1 << 11); orender(2205); O.web_buttons(0); orender(2205); // SEQ page
   O.web_encoder(ENC.PRESETS, 4); orender(4410); // pattern 5 at power-on
   orender(SR * 4); // the saves
@@ -141,7 +147,7 @@ if (OLD) {
   let pat5 = 0; for (let i = 40 * 240; i < 60 * 240; i++) { const v = ((f[i] >> 8) & 255) | ((f[i] & 255) << 8); if (v === rgb(255, 200, 80)) pat5++; }
   X = new WebAssembly.Instance(new WebAssembly.Module(NEW), {}).exports;
   X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen render(4410);
-  X.web_encoder(ENC.K1, 33); render(4410);
+  turn(ENC.K1, 33); render(4410);
   const byHand = digits();
   check(carried === byHand, "an older save: preset 1's MORPH 73 carried over");
   check(pat5 > 20, "an older save: the SEQ page shows the pattern it had (PAT5, in the header)");

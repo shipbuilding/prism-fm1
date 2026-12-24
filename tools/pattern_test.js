@@ -23,7 +23,12 @@ const ENC = { SELECT: 0, ALGORITHM: 1, K1: 2, K2: 3, K3: 4, K4: 5, PRESETS: 6 };
 const BTN = { SEL: 3, ENV: 4, LFO: 5, EDIT: 6, HOME: 8, SEQ: 11, PLAY: 12, REC: 13 };
 const press = (b) => { X.web_buttons(1 << b); render(2205); X.web_buttons(0); render(2205); };
 const tap = (b) => { X.web_buttons(1 << b); render(64); X.web_buttons(0); };
-const turn = (e, n) => { X.web_encoder(e, n); render(2205); };
+const turn = (e, n) => { // a knob with SEL held (SHIFT): one a detent, however fast
+  const knob = e >= 2 && e <= 5;
+  if (knob) { X.web_buttons(8); render(441); }
+  X.web_encoder(e, n); render(2205);
+  if (knob) { X.web_buttons(0); render(441); }
+};
 let keys = 0;
 const key = (note, on) => { const k = note - 53; keys = on ? keys | (1 << k) : keys & ~(1 << k); X.web_keys(keys); };
 const hz = (n) => 440 * 2 ** ((n - 69) / 12);
@@ -59,11 +64,12 @@ function shot(name) {
 }
 // the factory sound of this preset: SEL held (SHIFT) + SAVE, then SAVE (YES); then the message goes
 const factory = () => { X.web_buttons(1 << 3); render(2205); X.web_buttons((1 << 3) | (1 << 9)); render(2205); X.web_buttons(1 << 3); render(2205); X.web_buttons(0); render(2205); X.web_buttons(1 << 9); render(2205); X.web_buttons(0); render(Math.round(44100 * 1.4)); };
+const dry = () => { X.web_buttons(4); render(2205); X.web_buttons(0); render(2205); X.web_encoder(2, -4); render(2205); X.web_buttons(1 << 8); render(2205); X.web_buttons(0); render(2205); }; // the effect off
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? "ok   " : "FAIL ") + msg); if (!ok) fails++; };
-const P1 = [60, 0, 67, 60, 63, 0, 65, 67, 60, 72, 0, 70, 67, 0, 65, 63];
-const P2 = [48, 0, 48, 60, 0, 48, 58, 0, 48, 0, 48, 60, 0, 55, 58, 60];
-const P3 = [60, 64, 67, 72, 67, 64, 60, 64, 62, 65, 69, 74, 69, 65, 62, 65];
+const P1 = [60, 67, 63, 70, 62, 67, 65, 74, 72, 70, 67, 63, 65, 62];
+const P2 = [48, 0, 48, 55, 49, 0, 48, 58, 54, 51];
+const P3 = [60, 67, 72, 74, 66, 71, 78, 62, 69, 74, 76, 64, 71, 79, 67];
 
 function boot() {
   X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen
@@ -71,7 +77,7 @@ function boot() {
 }
 boot();
 // a plain sine (preset 1's sound, MORPH 0, cutoff open, no LFO, no matrix, full sustain, a short release)
-factory();
+factory(); dry();
 turn(ENC.ALGORITHM, -9); // MIN7 -> UNISON: one note a step
 turn(ENC.K1, -127); turn(ENC.K3, 127); turn(ENC.K4, -127);
 press(BTN.ENV); turn(ENC.K1, -127); turn(ENC.K3, 127); turn(ENC.K4, -60);
@@ -86,7 +92,7 @@ press(BTN.SEQ);
 turn(ENC.PRESETS, 1); // pattern 2
 check(engineIsWave(), "on the SEQ page PRESETS leaves the preset alone (still WAVE)");
 tap(BTN.PLAY);
-let n = steps(16);
+let n = steps(P2.length);
 check(n.join(" ") === P2.join(" "), `pattern 2 plays: ${n.join(" ")}`);
 
 // 2
@@ -98,24 +104,24 @@ rest.push(...steps(29));
 const flat = [...n, ...rest];
 let ok = true;
 const start = 16; // the steps heard after the turn: pattern 2 finishes, then 3
-const at = rest.findIndex((v, i) => rest.slice(i, i + 16).join(" ") === P3.join(" "));
+const at = rest.findIndex((v, i) => rest.slice(i, i + P3.length).join(" ") === P3.join(" "));
 const tail2 = rest.slice(0, at);
-ok = at > 0 && tail2.every((v, i) => v === P2[16 - at + i]);
+ok = at > 0 && tail2.every((v, i) => v === P2[P2.length - at + i]);
 check(ok, `pattern 3 waits for the end of 2: ${tail2.length} more steps of 2, then 3 (${rest.slice(0, at + 4).join(" ")} ...)`);
 tap(BTN.PLAY); render(SR);
 
-// 3: pattern 3 is 4 steps long; pattern 1 stays 16
-turn(ENC.K2, -127); render(SR / 5); turn(ENC.K2, 26); // LENGTH: 4 steps (26 -> 1 + 26*15/127 = 4; a pause first: a fast turn counts more)
+// 3: pattern 3 is 4 steps long; pattern 1 stays 14
+turn(ENC.K2, -15); turn(ENC.K2, 3); // LENGTH: 1, then 4 steps, one a detent
 tap(BTN.PLAY);
 n = steps(8);
 tap(BTN.PLAY); render(SR);
 check(n.join(" ") === [...P3.slice(0, 4), ...P3.slice(0, 4)].join(" "), `pattern 3, 4 steps: ${n.join(" ")}`);
 turn(ENC.PRESETS, -2); // pattern 1
 tap(BTN.PLAY);
-n = steps(16);
+n = steps(P1.length);
 tap(BTN.PLAY); render(SR);
-check(n.join(" ") === P1.join(" "), `pattern 1 kept its 16 steps: ${n.join(" ")}`);
-// record 3 notes into pattern 5 (empty)
+check(n.join(" ") === P1.join(" "), `pattern 1 kept its 14 steps: ${n.join(" ")}`);
+// record 3 notes into pattern 5 (over what it had)
 turn(ENC.PRESETS, 4);
 press(BTN.REC);
 for (const k of [62, 65, 69]) { key(k, 1); render(4410); key(k, 0); render(4410); }

@@ -25,7 +25,12 @@ function render(frames) {
 const ENC = { SELECT: 0, ALGORITHM: 1, K1: 2, K2: 3, K3: 4, K4: 5 };
 const BTN = { SEL: 3, ENV: 4, LFO: 5, EDIT: 6, HOME: 8 };
 const press = (b) => { X.web_buttons(1 << b); render(2205); X.web_buttons(0); render(2205); };
-const turn = (e, n) => { X.web_encoder(e, n); render(8820); };
+const turn = (e, n) => { // a knob with SEL held (SHIFT): one a detent, however fast
+  const knob = e >= 2 && e <= 5;
+  if (knob) { X.web_buttons(8); render(441); }
+  X.web_encoder(e, n); render(8820);
+  if (knob) { X.web_buttons(0); render(441); }
+};
 const set = (e, v) => { turn(e, -127); if (v) turn(e, v); };
 const hz = (n) => 440 * 2 ** ((n - 69) / 12);
 function goertzel(a, f) {
@@ -60,12 +65,13 @@ function shot(name) {
 }
 // the factory sound of this preset: SEL held (SHIFT) + SAVE, then SAVE (YES); then the message goes
 const factory = () => { X.web_buttons(1 << 3); render(2205); X.web_buttons((1 << 3) | (1 << 9)); render(2205); X.web_buttons(1 << 3); render(2205); X.web_buttons(0); render(2205); X.web_buttons(1 << 9); render(2205); X.web_buttons(0); render(Math.round(44100 * 1.4)); };
+const dry = () => { X.web_buttons(4); render(2205); X.web_buttons(0); render(2205); X.web_encoder(2, -4); render(2205); X.web_buttons(1 << 8); render(2205); X.web_buttons(0); render(2205); }; // the effect off
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? "ok   " : "FAIL ") + msg); if (!ok) fails++; };
 
 X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen
 render(4410);
-factory();
+factory(); dry();
 turn(ENC.ALGORITHM, -9); // UNISON
 set(ENC.K3, 127); set(ENC.K4, 0); // cutoff open, no resonance
 press(BTN.ENV); set(ENC.K1, 0); set(ENC.K3, 127); // attack 0, full sustain
@@ -76,7 +82,7 @@ for (let r = 0; r < 4; r++) { if (r) turn(ENC.K1, 1); set(ENC.K2, 0); } // the m
 press(BTN.HOME);
 turn(ENC.SELECT, 5); // WAVE -> CHIP
 const WAVES = ["TRI", "SAW", "PULSE", "NOISE", "TRI&SAW", "SAW&PUL", "RING", "SYNC"];
-const wave = (m) => set(ENC.K1, m * 16 + 8);
+const wave = (m) => { turn(ENC.K1, -8); if (m) turn(ENC.K1, m); }; // a wave a detent
 const harmonics = (a) => [1, 2, 3, 4, 5, 6, 7, 8].map((h) => goertzel(a, 440 * h));
 
 // 1 + 2

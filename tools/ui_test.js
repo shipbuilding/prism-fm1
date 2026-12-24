@@ -1,0 +1,168 @@
+// PRISM 1.2 panel test:
+//  1. a knob that picks moves one choice a detent, however fast; a wide knob gets faster
+//  2. recording: SEL alone is a rest when let go; SEL + a knob is no rest
+//  3. a dialog up: the page buttons do nothing
+//  4. GLO twice: OUTPUT, KNOB1 LINE / MOD, kept over a power cycle; the FX button leaves it alone
+//  5. FX: a tap opens the effect; held, the keys pick chords, patterns, POLY, ARP and LATCH, and make no sound
+//  6. the factory patterns: eight, each with its own length; a save from 1.1: patterns nobody changed become the new ones
+//   node ui_test.js firmware.wasm [1.1 firmware.wasm] [OUTDIR for screenshots]
+const { SR, ENC, BTN, hz, rms, level, machine, check, done } = require("./panel.js");
+const FW = process.argv[2], OLD = process.argv.slice(3).find((a) => a.endsWith(".wasm")), OUT = process.argv.slice(3).find((a) => !a.endsWith(".wasm"));
+const shot = (m, n) => { if (OUT) m.shot(`${OUT}/screen-${n}.png`); };
+const MIDDLE = (m) => m.area(0, 64, 240, 148), PAGE = (m) => m.area(0, 172, 240, 194), HEAD = (m) => m.area(0, 0, 240, 62);
+const P = { magic: 0, slot: 5, out: 6, arpOn: 7, patch: 8, patchLen: 38, arp: 312, seq: 316, pat: 320, len: 448, cur: 456 };
+
+// ---- 1
+let m = machine(FW);
+const walk = (page, presses, knob, n, name) => { // from one end: how many different values in n - 1 detents, and one more changes nothing
+  m.press(BTN.HOME);
+  for (let i = 0; i < presses; i++) m.press(page);
+  m.fine(ENC.K1 + knob, -127);
+  const seen = new Set([m.knobs()[knob]]);
+  for (let i = 1; i < n; i++) { m.X.web_encoder(ENC.K1 + knob, 1); m.render(1300); m.render(1300); seen.add(m.knobs()[knob]); }
+  m.X.web_encoder(ENC.K1 + knob, 1); m.render(2205);
+  const end = m.knobs()[knob];
+  check(seen.size === n && seen.has(end), `${name}: ${n} choices, one a detent (${seen.size} seen, fast turning)`);
+};
+walk(BTN.LFO, 1, 2, 4, "LFO TARGET");
+walk(BTN.LFO, 2, 0, 7, "LFO2 SHAPE");
+walk(BTN.LFO, 2, 1, 2, "LFO2 KEYSYNC");
+walk(BTN.GLO, 1, 0, 4, "GLO INVERT");
+walk(BTN.ARP, 1, 2, 4, "ARP OCTAVE");
+walk(BTN.SEQ, 1, 1, 16, "SEQ LENGTH");
+m.press(BTN.HOME);
+m.fine(ENC.K1, -127);
+let turns = 0;
+for (const top = (() => { m.fine(ENC.K1, 127); const t = m.knobs()[0]; m.fine(ENC.K1, -127); return t; })(); turns < 127 && m.knobs()[0] !== top; turns++) { m.X.web_encoder(ENC.K1, 1); m.render(882); }
+check(turns > 12 && turns < 30, `a wide knob turned fast (a detent each 20 ms): end to end in ${turns}`);
+
+// ---- 2
+m = machine(FW); m.plain();
+m.press(BTN.SEQ); m.press(BTN.REC);
+m.key(60, 1); m.render(4410); m.key(60, 0); m.render(4410);
+m.hold(BTN.SEL, 1); m.X.web_encoder(ENC.K1, 2); m.render(4410); m.hold(BTN.SEL, 0); // fine TEMPO: no rest
+m.key(64, 1); m.render(4410); m.key(64, 0); m.render(4410);
+m.press(BTN.SEL); // a rest
+m.press(BTN.REC);
+m.render(SR * 4);
+let s = m.store();
+check([...s.slice(P.pat, P.pat + 3)].join(" ") === "60 64 0" && 1 + Math.floor(s[P.len] * 15 / 127) === 3, `recording: SEL + a knob is no rest, SEL alone is (${[...s.slice(P.pat, P.pat + 3)].join(" ")}, ${1 + Math.floor(s[P.len] * 15 / 127)} steps)`);
+
+// ---- 3
+m = machine(FW);
+m.turn(ENC.K1, 5);
+m.press(BTN.SAVE);
+const dlg = MIDDLE(m), pg = PAGE(m);
+let same = true;
+for (const b of [BTN.ENV, BTN.LFO, BTN.EDIT, BTN.GLO, BTN.HOME, BTN.ARP, BTN.SEQ, BTN.FX]) { m.press(b); same = same && MIDDLE(m) === dlg && PAGE(m) === pg; }
+check(same, "the SAVE dialog up: the page buttons change nothing");
+m.press(BTN.SEL);
+check(MIDDLE(m) !== dlg, "SEL: NO, the dialog goes");
+
+// ---- 4
+m = machine(FW); m.plain();
+const loud = () => { m.key(60, 1); m.render(SR / 4); const v = rms(m.render(SR / 4)); m.key(60, 0); m.render(SR / 2); return v; };
+const line = loud();
+m.press(BTN.FX);
+const afterFx = loud();
+check(Math.abs(afterFx / line - 1) < 0.02, `the FX button leaves the level alone (${(afterFx / line).toFixed(3)}x)`);
+shot(m, "fx-off");
+m.press(BTN.GLO); m.press(BTN.GLO);
+shot(m, "out-line");
+m.turn(ENC.K1, 1);
+shot(m, "out-mod");
+const mod = loud();
+check(mod > line * 1.8, `GLO twice, KNOB1: MOD (${(20 * Math.log10(mod / line)).toFixed(1)} dB)`);
+m.render(SR * 4);
+check(m.store()[P.out] === 1, "MOD is kept");
+m.turn(ENC.K1, -1);
+check(Math.abs(loud() / line - 1) < 0.02, "KNOB1 back: LINE");
+
+// ---- 5
+m = machine(FW); m.plain();
+const main = PAGE(m);
+m.hold(BTN.FX, 1); m.render(SR / 2);
+const map = MIDDLE(m);
+shot(m, "keymap");
+m.hold(BTN.FX, 0);
+check(PAGE(m) === main && MIDDLE(m) !== map, "FX held without a key: the key map, and the page it was on after");
+m.press(BTN.FX);
+check(PAGE(m) !== main, "FX tapped: the effect's page");
+m.press(BTN.HOME);
+const WHITE = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26], BLACK = [1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25];
+const map_key = (k) => { m.hold(BTN.FX, 1); m.keyRaw(k, 1); const q = rms(m.render(4410)); m.keyRaw(k, 0); m.hold(BTN.FX, 0); return q; };
+const chordNow = () => { m.key(60, 1); m.render(SR / 5); const a = m.render(SR / 2); m.key(60, 0); m.render(SR / 2); const l = []; for (let n = 40; n < 100; n++) l.push(level(a, hz(n))); const t = Math.max(...l); return l.map((v, i) => (v > t * 0.25 ? i + 40 : 0)).filter((v) => v).join(" "); };
+let silent = 0, bad = [];
+const byKey = [], byKnob = [];
+for (let i = 0; i < 16; i++) { silent = Math.max(silent, map_key(WHITE[i])); byKey.push(HEAD(m) + chordNow()); }
+map_key(WHITE[0]);
+for (let i = 0; i < 16; i++) { byKnob.push(HEAD(m) + chordNow()); m.turn(ENC.ALGORITHM, 1); }
+for (let i = 0; i < 16; i++) if (byKey[i] !== byKnob[i]) bad.push(i);
+check(!bad.length && new Set(byKey).size === 16, `FX + the 16 white keys: the 16 chords, as ALGORITHM gives them${bad.length ? " (not: " + bad + ")" : ""}`);
+check(silent < 0.001, "FX + a key makes no sound");
+map_key(WHITE[4]);
+const chord4 = HEAD(m);
+map_key(BLACK[8]);
+m.key(60, 1); m.key(64, 1); m.render(SR / 5); let a = m.render(SR / 4); m.key(60, 0); m.key(64, 0); m.render(SR / 2);
+check(level(a, hz(60)) > 0.01 && level(a, hz(64)) > 0.01 && level(a, hz(67)) < 0.002, "FX + POLY: two keys, two notes");
+map_key(BLACK[8]);
+check(HEAD(m) === chord4, "FX + POLY again: the chord it had");
+// a note held while FX goes down goes on, and stops when let go, also with FX still held
+map_key(WHITE[0]);
+m.key(60, 1); m.render(SR / 5);
+m.hold(BTN.FX, 1); m.keyRaw(WHITE[8], 1); m.keyRaw(WHITE[8], 0);
+check(level(m.render(SR / 4), hz(60)) > 0.01, "a note held goes on while FX picks a chord");
+m.key(60, 0); m.render(SR);
+check(rms(m.render(4410)) < 0.001, "and stops when let go with FX still held");
+m.hold(BTN.FX, 0);
+// a key pressed with FX, FX let go first: no note either
+m.hold(BTN.FX, 1); m.keyRaw(7, 1); m.hold(BTN.FX, 0); m.render(4410);
+check(rms(m.render(4410)) < 0.001, "FX let go before the key: still no note"); m.keyRaw(7, 0);
+// patterns, ARP, LATCH
+for (let i = 0; i < 8; i++) { map_key(BLACK[i]); m.render(SR * 3); if (m.store()[P.cur] !== i) bad.push("P" + (i + 1)); }
+check(!bad.length, `FX + the first 8 black keys: patterns 1..8${bad.length ? " (not: " + bad + ")" : ""}`);
+map_key(BLACK[9]); m.render(SR * 3); const arp1 = m.store()[P.arpOn];
+map_key(BLACK[9]); m.render(SR * 3); const arp0 = m.store()[P.arpOn];
+map_key(BLACK[10]); m.render(SR * 3); const la1 = m.store()[P.arpOn];
+map_key(BLACK[10]); m.render(SR * 3); const la0 = m.store()[P.arpOn];
+check(arp1 !== arp0 && arp0 === 0 && la1 !== 0 && la1 !== arp1 && (la0 & ~arp1) === 0, `FX + ARP on, off; FX + LATCH on, off (${arp1} ${arp0} ${la1} ${la0})`);
+m.press(BTN.SAVE); const d2 = MIDDLE(m), h2 = HEAD(m);
+map_key(WHITE[3]);
+check(MIDDLE(m) === d2 && HEAD(m) === h2, "a dialog up: FX + a key does nothing");
+m.press(BTN.SEL);
+
+// ---- 6
+m = machine(FW);
+m.turn(ENC.K1, 1); m.saveSound(); m.render(SR * 3);
+s = m.store();
+const len = (st, p) => 1 + Math.floor(st[P.len + p] * 15 / 127);
+const pats = (st) => [0, 1, 2, 3, 4, 5, 6, 7].map((p) => [...st.slice(P.pat + p * 16, P.pat + p * 16 + 16)]);
+const F = pats(s), LEN = F.map((_, p) => len(s, p));
+check(LEN.join(" ") === "14 10 15 13 11 12 9 16", `the factory patterns' lengths: ${LEN.join(" ")}`);
+check(F.every((p, i) => p.slice(LEN[i]).every((v) => v === 0) && p[LEN[i] - 1] > 0 && p[0] > 0), "each fills its length, no more");
+check(F.flat().every((v) => v === 0 || (v >= 46 && v <= 79)) && new Set(F.map(String)).size === 8, "eight different ones, notes 46..79");
+if (OLD) {
+  const o = machine(OLD);
+  o.fine(ENC.K1, 13); o.saveSound(); // preset 1 changed
+  o.press(BTN.SEQ); o.press(BTN.REC); // pattern 1: recorded over
+  for (const n of [60, 62]) { o.key(n, 1); o.render(4410); o.key(n, 0); o.render(4410); }
+  o.press(BTN.REC); o.render(SR * 4);
+  const old = o.store();
+  const n = machine(FW, old);
+  n.turn(ENC.K1, 1); n.saveSound(); n.render(SR * 3);
+  const st = n.store(), q = pats(st);
+  check(old.length === 428 && st.length === s.length, `the 1.1 save (${old.length} bytes) is read, and saved again as 1.2's (${st.length})`);
+  check(q[0].slice(0, 2).join(" ") === "60 62" && len(st, 0) === 2, "a pattern recorded in 1.1 is kept");
+  check(q.slice(1).join() === F.slice(1).join() && len(st, 6) === 9, "patterns 2..8, never changed: the new ones");
+  let okp = true;
+  for (let p = 0; p < 8; p++) for (let i = 0; i < 34; i++) if (p !== 3 && !(p === 0 && i === 2) && st[P.patch + p * 38 + i] !== old[8 + p * 34 + i]) okp = false;
+  check(okp && st[8 + 2] === old[8 + 2] + 1, "the presets carried over as they were");
+  check(st.slice(P.patch + 3 * 38, P.patch + 4 * 38).join() === s.slice(P.patch + 3 * 38, P.patch + 4 * 38).join() && st[P.patch + 3 * 38 + 2] === 20, "but 4, the factory's FM bell never changed: the new one");
+  const mine = Uint8Array.from(old); mine[8 + 3 * 34 + 2]++; // the same, INDEX one up: somebody's own
+  const k = machine(FW, mine); k.turn(ENC.K1, 1); k.saveSound(); k.render(SR * 3);
+  check(k.store()[P.patch + 3 * 38 + 2] === 61, "an FM preset somebody changed is kept");
+  const fxOf = (x, p) => [...x.slice(P.patch + p * 38 + 34, P.patch + p * 38 + 38)].join(" ");
+  check(st[P.patch + 34] === 16, "preset 1, changed in 1.1: its effect is off");
+  check([1, 2, 3, 4, 5, 6, 7].every((p) => fxOf(st, p) === fxOf(s, p) && st[P.patch + p * 38 + 34] > 32), "2..8, still the factory's: with the factory's effects");
+}
+done();

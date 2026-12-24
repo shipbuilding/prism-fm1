@@ -1,4 +1,4 @@
-// PRISM output level test: every preset in LINE and in MOD (FX button), peak and RMS in dBFS of
+// PRISM output level test: every preset in LINE and in MOD (GLO's second page), peak and RMS in dBFS of
 // the FM-1's full scale, and a check that MOD never goes past full scale, even at full resonance.
 //   node level_test.js firmware.wasm [screen.png]
 const fs = require("fs");
@@ -28,7 +28,8 @@ function measure() {
   return { pk, rms: Math.sqrt(s / (2 * L.length)), nan };
 }
 const press = (b) => { X.web_buttons(1 << b); render(441); X.web_buttons(0); render(441); };
-const BTN_FX = 2, ENC_PRESETS = 6;
+const BTN_GLO = 7, BTN_HOME = 8, ENC_K1 = 2, ENC_PRESETS = 6;
+const output = (d) => { press(BTN_HOME); press(BTN_GLO); press(BTN_GLO); X.web_encoder(ENC_K1, d); render(2205); press(BTN_HOME); }; // GLO twice: OUTPUT, KNOB1
 X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen
 render(4410);
 let fails = 0;
@@ -36,15 +37,16 @@ const rows = [];
 for (let p = 0; p < 8; p++) {
   if (p) { X.web_encoder(ENC_PRESETS, 1); render(2205); }
   const line = measure();
-  press(BTN_FX); // MOD
+  output(1); // MOD
   const mod = measure();
-  press(BTN_FX); // back to LINE
+  output(-1); // back to LINE
   rows.push(`preset ${p + 1}  LINE peak ${db(line.pk)} rms ${db(line.rms)}   MOD peak ${db(mod.pk)} rms ${db(mod.rms)}   gain +${(20 * Math.log10(mod.rms / line.rms)).toFixed(1)} dB`);
+  if (mod.rms < line.rms * 1.2) { fails++; rows.push("  FAIL: MOD is no louder"); }
   if (line.nan || mod.nan) { fails++; rows.push("  FAIL: NaN"); }
   if (mod.pk > FULL * 1.0001) { fails++; rows.push("  FAIL: MOD past full scale"); }
 }
 // MOD at full resonance and drive, cutoff swept: still within full scale
-press(BTN_FX);
+output(1);
 X.web_midi_in(0xb0, 71, 127);
 X.web_keys(1 << 7);
 let pk = 0;

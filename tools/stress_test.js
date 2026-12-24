@@ -21,11 +21,13 @@ const off = (n) => X.web_midi_in(0x80, n, 0);
 const peak = (a) => a.reduce((m, v) => Math.max(m, Math.abs(v) * 2), 0);
 // the factory sound of this preset: SEL held (SHIFT) + SAVE, then SAVE (YES); then the message goes
 const factory = () => { X.web_buttons(1 << 3); render(2205); X.web_buttons((1 << 3) | (1 << 9)); render(2205); X.web_buttons(1 << 3); render(2205); X.web_buttons(0); render(2205); X.web_buttons(1 << 9); render(2205); X.web_buttons(0); render(Math.round(44100 * 1.4)); };
+const dry = () => { X.web_buttons(4); render(2205); X.web_buttons(0); render(2205); X.web_encoder(2, -4); render(2205); X.web_buttons(1 << 8); render(2205); X.web_buttons(0); render(2205); }; // the effect off
 let fails = 0;
 const check = (ok, msg) => { if (!ok) { fails++; console.log("FAIL", msg); } };
 
 X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen
 render(4410);
+dry();
 // chord: QUARTAL is 15 steps from preset 1's MIN7 (9): turn ALGORITHM +6
 for (let i = 0; i < 6; i++) X.web_encoder(1, 1);
 render(441);
@@ -58,10 +60,12 @@ for (let e = 0; e < 5; e++) {
 }
 
 // pitch: the WAVE engine at MORPH 0 is a sine. Back to preset 1, UNISON, no LFO, cutoff open
-factory(); // preset 1's factory sound (WAVE, MIN7)
+factory(); dry(); // preset 1's factory sound (WAVE, MIN7)
 cc(74, 127); cc(71, 0); cc(1, 0); // cutoff open, no resonance, no LFO
 for (let i = 0; i < 9; i++) { X.web_encoder(1, -1); render(4410); } // MIN7 (9) -> UNISON (0), slowly: no knob acceleration
 X.web_encoder(2, -60); render(441); // MORPH to 0: the sine
+for (const b of [1 << 5, 0]) { X.web_buttons(b); render(2205); }
+X.web_encoder(3, -60); render(4410); // the LFO's DEPTH to 0: it stays there
 for (const [note, hz] of [[57, 220], [69, 440], [81, 880]]) {
   on(note);
   render(SR / 2);

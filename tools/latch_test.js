@@ -42,13 +42,14 @@ function shot(name) {
   const h = Buffer.alloc(13); h.writeUInt32BE(W, 0); h.writeUInt32BE(W, 4); h[8] = 8; h[9] = 2;
   fs.writeFileSync(path.join(OUT, name), Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), ch("IHDR", h), ch("IDAT", zlib.deflateSync(raw)), ch("IEND", Buffer.alloc(0))]));
 }
+const dry = () => { X.web_buttons(4); render(2205); X.web_buttons(0); render(2205); X.web_encoder(2, -4); render(2205); X.web_buttons(1 << 8); render(2205); X.web_buttons(0); render(2205); }; // the effect off
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? "ok   " : "FAIL ") + msg); if (!ok) fails++; };
 
 X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen
 render(4410);
 // a plain sine
-turn(ENC.ALGORITHM, -9);
+dry(); turn(ENC.ALGORITHM, -9);
 set(ENC.K1, 0); set(ENC.K3, 127); set(ENC.K4, 0);
 press(BTN.ENV); set(ENC.K1, 0); set(ENC.K3, 127); set(ENC.K4, 40);
 press(BTN.LFO); set(ENC.K2, 0);

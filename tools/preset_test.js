@@ -10,7 +10,12 @@ const SR = 44100, mem = () => X.memory.buffer;
 const render = (n) => { for (let d = 0; d < n; d += 1024) X.web_render(Math.min(1024, n - d)); };
 const ENC_K1 = 2, ENC_PRESETS = 6, BTN_SAVE = 9;
 const press = (b) => { X.web_buttons(1 << b); render(2205); X.web_buttons(0); render(2205); };
-const turn = (e, n) => { X.web_encoder(e, n); render(2205); };
+const turn = (e, n) => { // a knob with SEL held (SHIFT): one a detent, however fast
+  const knob = e >= 2 && e <= 5;
+  if (knob) { X.web_buttons(8); render(441); }
+  X.web_encoder(e, n); render(2205);
+  if (knob) { X.web_buttons(0); render(441); }
+};
 const rgb = (r, g, b) => ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3);
 const fb = () => { const f = new Uint16Array(mem(), X.web_fb(), 240 * 240); return (i) => { const v = f[i]; return ((v >> 8) & 255) | ((v & 255) << 8); }; };
 function count(color, y0, y1) { const p = fb(); let n = 0; for (let i = y0 * 240; i < y1 * 240; i++) if (p(i) === color) n++; return n; }

@@ -11,7 +11,12 @@ const render = (n) => { for (let d = 0; d < n; d += 1024) X.web_render(Math.min(
 const ENC = { K1: 2, K2: 3, K3: 4, K4: 5 };
 const BTN = { ENV: 4, LFO: 5, HOME: 8 };
 const press = (b) => { X.web_buttons(1 << b); render(2205); X.web_buttons(0); render(4410); };
-const turn = (e, n) => { X.web_encoder(e, n); render(8820); };
+const turn = (e, n) => { // a knob with SEL held (SHIFT): one a detent, however fast
+  const knob = e >= 2 && e <= 5;
+  if (knob) { X.web_buttons(8); render(441); }
+  X.web_encoder(e, n); render(8820);
+  if (knob) { X.web_buttons(0); render(441); }
+};
 const px = () => { const f = new Uint16Array(mem(), X.web_fb(), 240 * 240); return (i) => { const v = f[i]; return ((v >> 8) & 255) | ((v & 255) << 8); }; };
 const middle = () => { const p = px(), a = []; for (let i = 64 * 240; i < 146 * 240; i++) a.push(p(i)); return a; };
 const differ = (a, b) => a.reduce((n, v, i) => n + (v !== b[i]), 0);

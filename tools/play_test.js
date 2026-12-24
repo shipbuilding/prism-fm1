@@ -19,7 +19,12 @@ function render(frames) {
 const ENC = { SELECT: 0, ALGORITHM: 1, K1: 2, K2: 3, K3: 4, K4: 5, PRESETS: 6 };
 const BTN = { SEL: 3, ENV: 4, LFO: 5, EDIT: 6, GLO: 7, HOME: 8, ARP: 10, SEQ: 11, PLAY: 12, REC: 13 };
 const press = (b) => { X.web_buttons(1 << b); render(2205); X.web_buttons(0); render(2205); };
-const turn = (e, n) => { X.web_encoder(e, n); render(2205); };
+const turn = (e, n) => { // a knob with SEL held (SHIFT): one a detent, however fast
+  const knob = e >= 2 && e <= 5;
+  if (knob) { X.web_buttons(8); render(441); }
+  X.web_encoder(e, n); render(2205);
+  if (knob) { X.web_buttons(0); render(441); }
+};
 let keys = 0;
 const key = (note, on) => { const k = note - 53; keys = on ? keys | (1 << k) : keys & ~(1 << k); X.web_keys(keys); };
 const hz = (n) => 440 * 2 ** ((n - 69) / 12);
@@ -53,13 +58,14 @@ function shot(name) {
 const fbSnap = () => Uint16Array.from(new Uint16Array(mem(), X.web_fb(), 240 * 240).subarray(64 * 240, 146 * 240));
 // the factory sound of this preset: SEL held (SHIFT) + SAVE, then SAVE (YES); then the message goes
 const factory = () => { X.web_buttons(1 << 3); render(2205); X.web_buttons((1 << 3) | (1 << 9)); render(2205); X.web_buttons(1 << 3); render(2205); X.web_buttons(0); render(2205); X.web_buttons(1 << 9); render(2205); X.web_buttons(0); render(Math.round(44100 * 1.4)); };
+const dry = () => { X.web_buttons(4); render(2205); X.web_buttons(0); render(2205); X.web_encoder(2, -4); render(2205); X.web_buttons(1 << 8); render(2205); X.web_buttons(0); render(2205); }; // the effect off
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? "ok   " : "FAIL ") + msg); if (!ok) fails++; };
 
 X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen
 render(4410);
 // a plain sine: preset 1's factory sound, MORPH 0, cutoff open, no resonance, no LFO, no matrix, sustain full
-factory();
+factory(); dry();
 turn(ENC.K1, -127); turn(ENC.K3, 127); turn(ENC.K4, -127);
 press(BTN.ENV); turn(ENC.K1, -127); turn(ENC.K3, 127); turn(ENC.K4, -60); // attack 0, sustain 127, release ~quick
 press(BTN.LFO); turn(ENC.K2, -127);
@@ -99,8 +105,8 @@ check(alt, `ARP UP 1/16: C4 G4 alternate, one a 16th (${notes.join(" ")})`);
 // 2 octaves, UPDN
 press(BTN.ARP); // (on its own page: off)
 press(BTN.ARP); // on again
-turn(ENC.K1, 64); // MODE: UPDN (52..76)
-turn(ENC.K3, 40); // OCTAVE: 2
+turn(ENC.K1, 2); // MODE: UP -> DOWN -> UPDN, one a detent
+turn(ENC.K3, 1); // OCTAVE: 2
 key(60, 1); key(64, 1);
 notes = [];
 for (let i = 0; i < 12; i++) notes.push(pitch(render(Math.round(SR / 8)).subarray(1000, 4000)));
@@ -119,11 +125,11 @@ press(BTN.ARP); // off
 render(SR);
 
 // ---- 3. the sequencer: the factory pattern at 120 BPM, a step a 16th
-const PAT = [60, 0, 67, 60, 63, 0, 65, 67, 60, 72, 0, 70, 67, 0, 65, 63];
+const PAT = [60, 67, 63, 70, 62, 67, 65, 74, 72, 70, 67, 63, 65, 62];
 press(BTN.SEQ);
 X.web_buttons(1 << BTN.PLAY); render(64); X.web_buttons(0);
 notes = [];
-for (let i = 0; i < 16; i++) notes.push(pitch(render(Math.round(SR / 8)).subarray(200, 3500)));
+for (let i = 0; i < PAT.length; i++) notes.push(pitch(render(Math.round(SR / 8)).subarray(200, 3500)));
 shot("screen-seq.png");
 check(notes.join(" ") === PAT.join(" "), `SEQ plays the pattern: ${notes.join(" ")}`);
 key(62, 1); render(SR / 4); // transpose +2 (D4), latched after letting go
@@ -171,7 +177,7 @@ check(en.join(" ") === "60 64 67 0 60 64 67 0 60 64 67 0 60 64 67 0", `SEQ on MI
 turn(ENC.K4, -127); // SYNC: INT
 
 // ---- 6. the scope follows the LFO on MORPH
-factory(); // the factory sound: LFO -> MORPH depth 30
+factory(); dry(); // the factory sound: LFO -> MORPH depth 30
 press(BTN.HOME);
 render(SR / 5);
 const s1 = fbSnap(); shot("screen-scope-a.png");

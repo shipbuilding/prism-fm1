@@ -22,7 +22,12 @@ let held = 0;
 const hold = (b, on) => { held = on ? held | (1 << b) : held & ~(1 << b); X.web_buttons(held); render(2205); };
 const press = (b) => { hold(b, 1); hold(b, 0); render(2205); };
 const start = () => { X.web_buttons(held | (1 << 12)); render(64); X.web_buttons(held); }; // PLAY, a tap: the steps line up from here
-const turn = (e, n) => { X.web_encoder(e, n); render(8820); };
+const turn = (e, n) => { // a knob with SEL held (SHIFT): one a detent, however fast
+  const knob = e >= 2 && e <= 5;
+  if (knob) { X.web_buttons(8); render(441); }
+  X.web_encoder(e, n); render(8820);
+  if (knob) { X.web_buttons(0); render(441); }
+};
 const rgb = (r, g, b) => ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3);
 const px = () => { const f = new Uint16Array(mem(), X.web_fb(), 240 * 240); return (i) => { const v = f[i]; return ((v >> 8) & 255) | ((v & 255) << 8); }; };
 const count = (c, y0, y1) => { const p = px(); let n = 0; for (let i = y0 * 240; i < y1 * 240; i++) if (p(i) === c) n++; return n; };
@@ -45,6 +50,7 @@ function shot(name) {
   const h = Buffer.alloc(13); h.writeUInt32BE(W, 0); h.writeUInt32BE(W, 4); h[8] = 8; h[9] = 2;
   fs.writeFileSync(path.join(OUT, name), Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), ch("IHDR", h), ch("IDAT", zlib.deflateSync(raw)), ch("IEND", Buffer.alloc(0))]));
 }
+const dry = () => { X.web_buttons(4); render(2205); X.web_buttons(0); render(2205); X.web_encoder(2, -4); render(2205); X.web_buttons(1 << 8); render(2205); X.web_buttons(0); render(2205); }; // the effect off
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? "ok   " : "FAIL ") + msg); if (!ok) fails++; };
 
@@ -65,8 +71,8 @@ press(BTN.SAVE);
 render(Math.round(SR * 1.4));
 check(!anyDialog() && engineName() === "WAVE", "SEL + SAVE, SAVE: the factory sound (WAVE) is back");
 
-// 3: on the SEQ page, pattern 1 copied to 4 (4 is "sparse": 60 . . . . . 63 . . . . . 58 . . .)
-turn(ENC.ALGORITHM, -9); // UNISON: one note a step
+// 3: on the SEQ page, pattern 1 copied to 4 (its 14 steps with it)
+dry(); turn(ENC.ALGORITHM, -9); // UNISON: one note a step
 turn(ENC.K1, -127); // MORPH 0: a sine (pitch reads cleanly)
 X.web_buttons(1 << 4); render(2205); X.web_buttons(0); render(2205); // ENV: a short release, so a rest is silent
 X.web_encoder(ENC.K1 + 3, -60); render(8820);
@@ -79,10 +85,10 @@ press(BTN.SAVE);
 render(Math.round(SR * 1.4));
 turn(ENC.PRESETS, 3); // pattern 4
 start();
-let n = steps(16);
+let n = steps(16); // 14 steps and round again
 press(BTN.PLAY); render(SR);
-const P1 = [60, 0, 67, 60, 63, 0, 65, 67, 60, 72, 0, 70, 67, 0, 65, 63];
-check(n.join(" ") === P1.join(" "), `copied: pattern 4 now plays pattern 1 (${n.join(" ")})`);
+const P1 = [60, 67, 63, 70, 62, 67, 65, 74, 72, 70, 67, 63, 65, 62];
+check(n.join(" ") === [...P1, ...P1.slice(0, 2)].join(" "), `copied: pattern 4 now plays pattern 1 (${n.join(" ")})`);
 
 // 4: empty pattern 4
 hold(BTN.SEL, 1); press(BTN.REC); hold(BTN.SEL, 0);
@@ -100,7 +106,7 @@ n = steps(4);
 press(BTN.PLAY); render(SR);
 check(n.join(" ") === P1.slice(0, 4).join(" "), `pattern 1 untouched (${n.join(" ")})`);
 
-// 5: fine knobs. Two fast turns of 5 detents: without SHIFT the second counts 4x; with SHIFT 1x
+// 5: fine knobs. Two fast turns of 5 detents: without SHIFT they count up to 8x; with SHIFT 1x
 press(BTN.HOME);
 const fastTurn = () => { X.web_encoder(ENC.K1, 5); render(441); X.web_encoder(ENC.K1, 5); render(8820); };
 turn(ENC.K1, -127); render(SR / 5);
@@ -115,7 +121,7 @@ check(fine === ten && coarse !== ten, "SEL + a knob: fine, 5 + 5 = 10 however fa
 
 // 6
 press(BTN.SEQ);
-turn(ENC.PRESETS, 4); // pattern 5 (empty)
+turn(ENC.PRESETS, 4); // pattern 5
 press(BTN.REC);
 X.web_keys(1 << 7); render(4410); X.web_keys(0); render(4410);
 press(BTN.SEL); // a rest

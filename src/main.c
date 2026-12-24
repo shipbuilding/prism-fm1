@@ -19,8 +19,10 @@
  *     MTX    ROUTE   SOURCE  DEST    AMOUNT   (EDIT: the modulation matrix, 4 routes)
  *            sources       LFO S&H ENV VELO KEY MODWH AFTER RAND
  *            destinations  TIMBRE COLOR CUTOFF RESO PITCH(+-12) AMP WIDTH LFORATE
+ *            GLO again: OUTPUT, LINE (audio gear) or MOD (+12 dB, limited, for a modular rig)
  *   OCT- OCT+        octave
- *   FX               output level: LINE (audio gear) or MOD (+12 dB, limited, for a modular rig); its light is on in MOD
+ *   FX (a tap)       the effect's page: TYPE (OFF DELAY REVERB SHIMMER), TIME, FEEDBACK / DECAY, MIX; lit while one is on
+ *   FX held + a key  white: the chord (16); black: pattern 1..8, POLY, ARP, LATCH
  *   MIDI             CC 74 cutoff, CC 71 resonance; CC 1 (mod wheel) and channel pressure feed the matrix;
  *                    pitch bend +-2
  *
@@ -63,9 +65,9 @@ static const chord_t CHORDS[CHORD_COUNT] = {
 
 /* PG_COUNT: the sound's pages of 4 values; then the matrix, and the arpeggiator and sequencer (kept apart from
  * the presets) */
-enum { PG_MAIN, PG_ENV, PG_LFO, PG_GLO, PG_LFO2, PG_COUNT, PG_MTX = PG_COUNT, PG_ARP, PG_SEQ, NPAGES };
-static const char *const PGNAME[NPAGES] = {"HOME", "ENV", "LFO", "GLO", "LFO2", "MTX", "ARP", "SEQ"};
-static const uint8_t PGBTN[NPAGES] = {BTN_HOME, BTN_ENV, BTN_LFO, BTN_GLO, BTN_LFO, BTN_EDIT, BTN_ARP, BTN_SEQ};
+enum { PG_MAIN, PG_ENV, PG_LFO, PG_GLO, PG_LFO2, PG_COUNT, PG_MTX = PG_COUNT, PG_ARP, PG_SEQ, PG_OUT, PG_FX, NPAGES };
+static const char *const PGNAME[NPAGES] = {"HOME", "ENV", "LFO", "GLO", "LFO2", "MTX", "ARP", "SEQ", "OUT", "FX"};
+static const uint8_t PGBTN[NPAGES] = {BTN_HOME, BTN_ENV, BTN_LFO, BTN_GLO, BTN_LFO, BTN_EDIT, BTN_ARP, BTN_SEQ, BTN_GLO, BTN_FX};
 /* the tabs on the screen: LFO2 is the LFO's second page (LFO again), on the LFO tab */
 #define TABS 7
 static const uint8_t TAB_PAGE[TABS] = {PG_MAIN, PG_ENV, PG_LFO, PG_GLO, PG_MTX, PG_ARP, PG_SEQ};
@@ -93,6 +95,19 @@ static int seq_len(int v) { return 1 + v * (STEPS - 1) / 127; }
 static int len_val(int n) { return ((n - 1) * 127 + STEPS - 2) / (STEPS - 1); } /* the knob value for n steps */
 static int gate_q8(int v) { return 13 + v * 243 / 127; } /* 5 % .. 100 % (100 %: legato) */
 
+/* the effect: TYPE TIME FEEDBACK MIX, 0..127 each, in the patch */
+enum { F_OFF, F_DELAY, F_REVERB, F_SHIMMER, F_COUNT };
+static const char *const FNAME[F_COUNT] = {"OFF", "DELAY", "REVERB", "SHIMMER"};
+static const char *const FLABEL[F_COUNT][4] = {{"TYPE", "TIME", "FEEDBK", "MIX"},
+                                               {"TYPE", "TIME", "FEEDBK", "MIX"},
+                                               {"TYPE", "PREDLY", "DECAY", "MIX"},
+                                               {"TYPE", "OCTAVE", "DECAY", "MIX"}};
+#define DTIMES 10 /* DELAY's TIME: a note's length at the tempo */
+static const uint8_t DT_TICKS[DTIMES] = {3, 4, 6, 8, 9, 12, 16, 18, 24, 36};
+static const char *const DT_S[DTIMES] = {"1/32", "1/16T", "1/16", "1/8T", "1/16.", "1/8", "1/4T", "1/8.", "1/4", "1/4."};
+static int fx_type(int v) { return v * F_COUNT >> 7; }
+static int fx_dtime(int v) { return v * DTIMES >> 7; }
+
 /* ---- the modulation matrix: 4 routes, each a source, a destination and an amount (64 = none) */
 enum { S_OFF, S_LFO, S_SH, S_ENV, S_VELO, S_KEY, S_MODWH, S_AFTER, S_RAND, S_COUNT };
 static const char *const SNAME[S_COUNT] = {"OFF", "LFO", "S&H", "ENV", "VELO", "KEY", "MODWH", "AFTER", "RAND"};
@@ -111,46 +126,53 @@ typedef struct {
   uint8_t engine, chord;
   uint8_t p[PG_COUNT][4];   /* 0..127 each (LFO2: SHAPE KEYSYNC PHASE FADE) */
   uint8_t mtx[ROUTES][3];   /* source, destination, amount (0..127, 64 = none) */
+  uint8_t fx[4];            /* the effect: TYPE TIME FEEDBACK MIX */
 } patch_t;
 
 /* the four 2-bit choices (LFO target, inversion) sit in the middle of their quarter: 16 48 80 112.
  * Matrix amounts: 64 + n, n -64..+63 */
 #define R(s, d, n) {s, d, 64 + (n)}
 #define NONE R(S_OFF, D_TIMBRE, 0)
+#define NOFX {16, 96, 64, 50} /* OFF; what TYPE finds: 1/8., half way, a little less than half */
 static const patch_t FACTORY[8] = {
     /*  engine  chord   HOME{A,B,cut,res}   ENV{a,d,s,r}       LFO{rate,depth,tgt,env>f}  GLO{inv,width,glide,drive}
      *  LFO2{shape,keysync,phase,fade}: shapes SINE 9 TRI 27 SAW+ 45 SAW- 64 SQUARE 82 S&H 100 SMOOTH 118;
      *  keysync FREE 16, KEY 100 */
     /* 1 morphing minor 7th: the envelope sweeps the wavetable, the mod wheel adds more */
     {E_WAVE, 9, {{40, 0, 96, 30}, {20, 70, 90, 70}, {50, 30, 16, 20}, {16, 80, 0, 20}, {27, 16, 0, 0}},
-     {R(S_ENV, D_TIMBRE, 40), R(S_MODWH, D_TIMBRE, 30), R(S_KEY, D_CUTOFF, 16), NONE}},
+     {R(S_ENV, D_TIMBRE, 40), R(S_MODWH, D_TIMBRE, 30), R(S_KEY, D_CUTOFF, 16), NONE}, {80, 20, 70, 34}}, /* REVERB: a room round the pad */
     /* 2 supersaw major: the mod wheel opens the detune, velocity the filter */
     {E_SUPER, 4, {{70, 90, 110, 10}, {10, 60, 110, 60}, {60, 10, 112, 0}, {16, 100, 10, 30}, {9, 100, 0, 70}},
-     {R(S_MODWH, D_TIMBRE, 40), R(S_VELO, D_CUTOFF, 20), NONE, NONE}},
+     {R(S_MODWH, D_TIMBRE, 40), R(S_VELO, D_CUTOFF, 20), NONE, NONE}, {48, 96, 50, 50}}, /* DELAY 1/8. */
     /* 3 VA bass: velocity to the filter and the pulse width */
     {E_VA, 0, {{20, 30, 50, 70}, {0, 50, 40, 30}, {70, 0, 80, 90}, {16, 0, 20, 60}, {27, 16, 0, 0}},
-     {R(S_VELO, D_CUTOFF, 30), R(S_ENV, D_TIMBRE, 24), NONE, NONE}},
-    /* 4 FM bell: the index falls with the envelope, velocity makes it brighter, high notes are darker */
-    {E_FM, 8, {{60, 70, 127, 0}, {0, 90, 30, 90}, {80, 20, 16, 0}, {48, 90, 0, 10}, {9, 16, 0, 0}},
-     {R(S_ENV, D_TIMBRE, 48), R(S_VELO, D_TIMBRE, 20), R(S_KEY, D_TIMBRE, -16), NONE}},
+     {R(S_VELO, D_CUTOFF, 30), R(S_ENV, D_TIMBRE, 24), NONE, NONE}, {48, 57, 30, 24}}, /* DELAY 1/16., low in the mix: the bass stays tight */
+    /* 4 FM bell: RATIO 2, the index falls with the envelope (from ~1.8 to ~1), velocity makes it brighter, high notes
+     * are darker */
+    {E_FM, 8, {{20, 37, 127, 0}, {0, 90, 30, 90}, {60, 3, 16, 0}, {48, 90, 0, 10}, {9, 16, 0, 0}},
+     {R(S_ENV, D_TIMBRE, 14), R(S_VELO, D_TIMBRE, 8), R(S_KEY, D_TIMBRE, -20), NONE}, {112, 60, 90, 55}}, /* SHIMMER */
     /* 5 additive organ: the mod wheel takes the even harmonics out, after-touch adds brightness */
     {E_ADD, 3, {{60, 0, 127, 0}, {5, 60, 120, 40}, {84, 15, 112, 0}, {16, 60, 0, 25}, {9, 16, 0, 50}},
-     {R(S_MODWH, D_COLOR, 63), R(S_AFTER, D_TIMBRE, 30), NONE, NONE}},
+     {R(S_MODWH, D_COLOR, 63), R(S_AFTER, D_TIMBRE, 30), NONE, NONE}, {80, 10, 100, 50}}, /* REVERB: a church */
     /* 6 warp lead: the envelope sweeps the warp, S&H steps the filter */
     {E_WAVE, 0, {{80, 60, 100, 50}, {0, 60, 100, 30}, {70, 60, 48, 30}, {16, 40, 40, 40}, {100, 100, 0, 0}},
-     {R(S_ENV, D_COLOR, 40), R(S_SH, D_CUTOFF, 24), R(S_AFTER, D_PITCH, 5), NONE}},
+     {R(S_ENV, D_COLOR, 40), R(S_SH, D_CUTOFF, 24), R(S_AFTER, D_PITCH, 5), NONE}, {48, 108, 60, 45}}, /* DELAY 1/4 */
     /* 7 chip arpeggio: a major chord played the old way, a note each 1/50 s; the LFO sweeps the pulse width,
      * the mod wheel narrows it further */
     {E_CHIPARP, 4, {{40, 30, 127, 0}, {0, 60, 90, 30}, {60, 40, 48, 0}, {16, 50, 0, 20}, {27, 16, 0, 0}},
-     {R(S_MODWH, D_COLOR, 40), NONE, NONE, NONE}},
+     {R(S_MODWH, D_COLOR, 40), NONE, NONE, NONE}, {48, 70, 55, 38}}, /* DELAY 1/8 */
     /* 8 sus2 pad: the LFO moves the stereo width, S&H the detune */
     {E_VA, 6, {{90, 40, 70, 40}, {80, 90, 100, 100}, {30, 40, 16, 30}, {16, 110, 0, 20}, {118, 16, 0, 0}},
-     {R(S_LFO, D_WIDTH, -40), R(S_SH, D_COLOR, 30), R(S_ENV, D_CUTOFF, 12), NONE}},
+     {R(S_LFO, D_WIDTH, -40), R(S_SH, D_COLOR, 30), R(S_ENV, D_CUTOFF, 12), NONE}, {112, 90, 110, 58}}, /* SHIMMER, long */
 };
+/* preset 4 up to 1.1: one saved like this is still the factory's, and becomes the new one */
+static const patch_t FM_V5 = {E_FM, 8, {{60, 70, 127, 0}, {0, 90, 30, 90}, {80, 20, 16, 0}, {48, 90, 0, 10}, {9, 16, 0, 0}},
+                              {R(S_ENV, D_TIMBRE, 48), R(S_VELO, D_TIMBRE, 20), R(S_KEY, D_TIMBRE, -16), NONE}, NOFX};
 #undef R
 #undef NONE
 
-#define STORE_MAGIC 0x50524935u /* "PRI5": the LFO's second page in the patch ("PRI4" saves are read and carried over) */
+#define STORE_MAGIC 0x50524936u /* "PRI6": the effect in the patch ("PRI5" and "PRI4" saves are read and carried over) */
+#define STORE_MAGIC_V5 0x50524935u
 #define STORE_MAGIC_V4 0x50524934u
 #define PATS 8
 static struct {
@@ -183,10 +205,39 @@ static struct {
   uint8_t patlen[PATS];
   uint8_t cur_pat;
 } store_v4;
+/* "PRI5" (1.0, 1.1): before the patch had the effect */
+typedef struct {
+  uint8_t engine, chord;
+  uint8_t p[PG_COUNT][4];
+  uint8_t mtx[ROUTES][3];
+} patch_v5_t;
+static struct {
+  uint32_t magic;
+  int8_t octave;
+  uint8_t slot, outmode, arp_on;
+  patch_v5_t patches[8];
+  uint8_t arp[4], seq[4];
+  uint8_t pat[PATS][STEPS];
+  uint8_t patlen[PATS];
+  uint8_t cur_pat;
+} store_v5;
+static const uint8_t FX_INIT[4] = NOFX;
 static const uint8_t LFO2_V4[4] = {27, 16, 0, 0}; /* what older presets had: a free triangle, no fade */
 static const uint8_t ARP_INIT[4] = {0, 70, 16, 80};    /* UP, 1/16, 1 octave, 80 % */
 static const uint8_t SEQ_INIT[4] = {51, 127, 80, 16};  /* 120 BPM, 16 steps, 80 %, INT */
-static const uint8_t PAT_INIT[4][STEPS] = { /* patterns 1..4; 5..8 start empty */
+/* the patterns of a new FM-1: the eight parts of a progressive rock suite, most in an odd meter (steps are 16ths) */
+static const uint8_t PAT_INIT[PATS][STEPS] = {
+    {60, 67, 63, 70, 62, 67, 65, 74, 72, 70, 67, 63, 65, 62},         /* 1 overture: a weaving Dorian line, 7/8 (4+4+6) */
+    {48, 0, 48, 55, 49, 0, 48, 58, 54, 51},                           /* 2 the riff: low Phrygian, a tritone in its way, 5/8 */
+    {60, 67, 72, 74, 66, 71, 78, 62, 69, 74, 76, 64, 71, 79, 67},     /* 3 flight: Lydian arpeggios, 15/16 (4+3+4+4) */
+    {48, 0, 60, 46, 0, 58, 51, 0, 63, 53, 55, 58, 59},                /* 4 the machine: octave jumps, 13/16 (3+3+3+4) */
+    {72, 0, 71, 67, 68, 0, 63, 62, 67, 65, 59},                       /* 5 fanfare: harmonic minor, 11/16 (4+4+3) */
+    {48, 67, 72, 48, 68, 74, 48, 70, 75, 48, 72, 79},                 /* 6 the climb: voices rising over a pedal, 12/16 */
+    {60, 63, 66, 69, 68, 65, 62, 59, 56},                             /* 7 the storm: diminished runs, 9/16 */
+    {48, 60, 67, 56, 63, 72, 58, 65, 74, 51, 67, 75, 53, 69, 77, 79}, /* 8 finale: C Ab Bb Eb F, 4/4 as 3+3+3+3+4 */
+};
+static const uint8_t PATLEN_INIT[PATS] = {14, 10, 15, 13, 11, 12, 9, 16};
+static const uint8_t PAT_V5[4][STEPS] = { /* the ones up to 1.1, 16 steps each; 5..8 were empty */
     {60, 0, 67, 60, 63, 0, 65, 67, 60, 72, 0, 70, 67, 0, 65, 63}, /* 1 a minor line */
     {48, 0, 48, 60, 0, 48, 58, 0, 48, 0, 48, 60, 0, 55, 58, 60},  /* 2 an octave bass */
     {60, 64, 67, 72, 67, 64, 60, 64, 62, 65, 69, 74, 69, 65, 62, 65}, /* 3 broken chords */
@@ -925,8 +976,200 @@ typedef struct {
   int only; /* CHIPARP: the one chord note sounding this block, -1 all */
 } vblock_t;
 
+/* ================================================================ the effect
+ * One at a time, after DRIVE and before the output's limiter and soft clip. DELAY: mono, a note's length at the tempo,
+ * its repeats a little darker each time. REVERB: at 22.05 kHz, eight combs and four all-passes a side, after a
+ * pre-delay. SHIMMER: the same, and its tail comes back in an octave up. They share one buffer: TYPE turned, the
+ * effect fades out, the buffer is emptied a piece at a time, and the new one fades in. */
+#define FXM 48000 /* 1.09 s for DELAY; the reverb needs 26 k of it */
+static int16_t fxm[FXM] POOL;
+static const uint16_t COMB[8] = {558, 594, 639, 678, 711, 746, 779, 809}, ALLP[4] = {278, 221, 171, 113};
+#define SPREAD 23     /* the right side's lines are this much longer */
+#define PRE_AT 16384  /* the pre-delay's ring, 8192 long (0.37 s at 22.05 kHz) */
+#define OCT_AT 24576  /* SHIMMER's octave: 2048 */
+static uint16_t cb_at[2][8], cb_n[2][8], ap_at[2][4], ap_n[2][4]; /* where each line starts, how long */
+static uint16_t cb_i[2][8], ap_i[2][4];
+static int32_t cb_lp[2][8];
+static int fx_cur;            /* audio(): the effect running */
+static int32_t fx_gain;       /* 0..32768: fading in or out */
+static uint32_t fx_wipe = FXM; /* the next sample to empty; FXM: done */
+static uint32_t fx_w;         /* DELAY: where it writes */
+static uint32_t dl_now, dl_next, dl_x; /* DELAY's length, the one it goes to, and how far across (1024: there) */
+static int32_t dl_lp, fx_k1, fx_k2, fx_mix; /* the knobs, worked out once a call; the mix glides */
+static uint32_t rv_w, oct_i;
+static int32_t rv_in, rv_l, rv_r, rv_pl, rv_pr, oct_dc, oct_in;
+static uint8_t rv_odd;
+static uint32_t fx_still;        /* frames since the effect was last heard */
+static volatile uint8_t fx_idle = 1; /* audio(): nothing of it sounds (saving stalls the sound) */
+
+static void fx_layout(void) { /* setup(): the reverb's lines, one after the other */
+  uint32_t at = 0;
+  for (int c = 0; c < 2; c++) {
+    for (int k = 0; k < 8; k++) {
+      cb_at[c][k] = (uint16_t)at, cb_n[c][k] = (uint16_t)(COMB[k] + c * SPREAD), at += cb_n[c][k];
+    }
+    for (int k = 0; k < 4; k++) {
+      ap_at[c][k] = (uint16_t)at, ap_n[c][k] = (uint16_t)(ALLP[k] + c * SPREAD), at += ap_n[c][k];
+    }
+  } /* 13,632 in all: below PRE_AT */
+}
+
+static void fx_block(const patch_t *P, uint32_t n) { /* the knobs, the changes of TYPE; n frames (up to 16) */
+  int want = fx_type(P->fx[0]);
+  if (want != fx_cur) {
+    if (fx_gain > 0 && fx_cur != F_OFF) {
+      return; /* fading out (fx_run) */
+    }
+    if (fx_wipe >= FXM && want != F_OFF) {
+      fx_wipe = 0;
+    }
+    fx_cur = want, fx_gain = 0;
+    fx_w = rv_w = oct_i = 0, dl_now = 0, dl_x = 1024;
+    dl_lp = rv_in = rv_l = rv_r = rv_pl = rv_pr = oct_dc = oct_in = 0;
+    for (int c = 0; c < 2; c++) {
+      for (int k = 0; k < 8; k++) {
+        cb_i[c][k] = 0, cb_lp[c][k] = 0;
+      }
+      for (int k = 0; k < 4; k++) {
+        ap_i[c][k] = 0;
+      }
+    }
+  }
+  if (fx_cur == F_OFF) {
+    return;
+  }
+  if (fx_wipe < FXM) { /* 64 a frame: all of it in 17 ms */
+    uint32_t e = fx_wipe + n * 64u;
+    e = e > FXM ? FXM : e;
+    for (; fx_wipe < e; fx_wipe++) {
+      fxm[fx_wipe] = 0;
+    }
+    return;
+  }
+  int b = P->fx[2];
+  if (fx_cur == F_DELAY) {
+    uint32_t bpm = clock_bpm();
+    uint32_t len = (uint32_t)DT_TICKS[fx_dtime(P->fx[1])] * 11025000u / (bpm ? bpm : 12000u); /* 44100 * 60 * 100 / 24 */
+    while (len > FXM - 1) {
+      len >>= 1; /* longer than the buffer: half of it is still in time */
+    }
+    len = len < 64 ? 64 : len;
+    if (!dl_now) {
+      dl_now = dl_next = len, dl_x = 1024;
+    } else if (dl_x >= 1024) {
+      uint32_t d = len > dl_now ? len - dl_now : dl_now - len;
+      if (d > dl_now >> 8) { /* (a clock coming in wavers a little: that is not a new length) */
+        dl_next = len, dl_x = 0;
+      }
+    }
+    fx_k1 = b * 240; /* up to 93 % */
+  } else {
+    fx_k1 = 24000 + b * 62; /* the combs' feedback: ~0.7 s .. ~6 s */
+    fx_k2 = fx_cur == F_SHIMMER ? ((18800 - b * b * 9 / 16) * P->fx[1]) >> 7 : /* 2/3 of where it would run away, at any DECAY */
+                                  P->fx[1] * 64;
+    fx_k2 = fx_k2 > 32000 ? 32000 : fx_k2;
+  }
+}
+
+static inline int32_t sat16(int32_t v) { return v < -32767 ? -32767 : v > 32767 ? 32767 : v; }
+
+static void rv_step(int32_t in, int32_t *out) { /* 22.05 kHz */
+  for (int c = 0; c < 2; c++) {
+    int32_t sum = 0;
+    for (int k = 0; k < 8; k++) {
+      uint32_t i = cb_i[c][k];
+      int16_t *p = &fxm[cb_at[c][k] + i];
+      int32_t y = *p, lp = cb_lp[c][k];
+      sum += y;
+      lp += ((y - lp) * 24000) / 32768;
+      cb_lp[c][k] = lp;
+      *p = (int16_t)sat16(in + lp * fx_k1 / 32768);
+      cb_i[c][k] = (uint16_t)(i + 1 >= cb_n[c][k] ? 0 : i + 1);
+    }
+    sum /= 4;
+    for (int k = 0; k < 4; k++) {
+      uint32_t i = ap_i[c][k];
+      int16_t *p = &fxm[ap_at[c][k] + i];
+      int32_t y = *p;
+      *p = (int16_t)sat16(sum + y / 2);
+      sum = y - sum;
+      ap_i[c][k] = (uint16_t)(i + 1 >= ap_n[c][k] ? 0 : i + 1);
+    }
+    out[c] = sum;
+  }
+}
+
+static inline int32_t octave_up(int32_t in) { /* two heads at twice the speed, half the ring apart, faded across */
+  int16_t *b = &fxm[OCT_AT];
+  uint32_t w = rv_w & 2047;
+  b[w] = (int16_t)sat16(in);
+  oct_i = (oct_i + 1) & 2047;
+  int32_t g = oct_i < 1024 ? (int32_t)oct_i : 2048 - (int32_t)oct_i;
+  int32_t a0 = b[(w + 1 + oct_i) & 2047], a1 = b[(w + 1 + oct_i + 1024) & 2047];
+  return (a0 * g + a1 * (1024 - g)) / 1024;
+}
+
+/* one frame: the sound in (+-32767 a side), what the effect adds to it out */
+static inline void fx_run(int32_t l, int32_t r, int want, int mix, int32_t *add) {
+  int32_t w[2];
+  add[0] = add[1] = 0;
+  if (fx_cur == F_OFF || fx_wipe < FXM) {
+    return;
+  }
+  if (want != fx_cur) { /* TYPE turned: out in 12 ms */
+    fx_gain = fx_gain < 64 ? 0 : fx_gain - 64;
+  } else if (fx_gain < 32768) {
+    fx_gain += 64;
+  }
+  fx_mix += mix * 256 > fx_mix ? 16 : mix * 256 < fx_mix ? -16 : 0;
+  int32_t m = (l + r) / 2 * (fx_gain >> 3) / 4096; /* a sound already on comes in softly too */
+  if (fx_cur == F_DELAY) {
+    uint32_t at = fx_w >= dl_now ? fx_w - dl_now : fx_w + FXM - dl_now;
+    int32_t y = fxm[at];
+    if (dl_x < 1024) { /* to a new length: across, no jump in pitch */
+      at = fx_w >= dl_next ? fx_w - dl_next : fx_w + FXM - dl_next;
+      y += (fxm[at] - y) * (int32_t)dl_x / 1024;
+      if (++dl_x >= 1024) {
+        dl_now = dl_next;
+      }
+    }
+    dl_lp += ((y - dl_lp) * 20000) / 32768;
+    fxm[fx_w] = (int16_t)sat16(m + dl_lp * fx_k1 / 32768);
+    fx_w = fx_w + 1 >= FXM ? 0 : fx_w + 1;
+    w[0] = w[1] = y;
+  } else {
+    if (rv_odd) {
+      int32_t in = (rv_in + m) * 3 / 16, o[2];
+      if (fx_cur == F_SHIMMER) {
+        in = in / 2 + octave_up(oct_in) * (fx_k2 >> 1) / 16384;
+      } else {
+        fxm[PRE_AT + (rv_w & 8191)] = (int16_t)in;
+        in = fxm[PRE_AT + ((rv_w - (uint32_t)fx_k2) & 8191)];
+      }
+      rv_w++;
+      rv_step(in, o);
+      rv_pl = rv_l, rv_pr = rv_r, rv_l = o[0], rv_r = o[1];
+      int32_t t = sat16((o[0] + o[1]) / 4); /* what goes back up: no DC, or it would pile up */
+      oct_dc += (t * 256 - oct_dc) / 64;
+      oct_in = t - oct_dc / 256;
+      w[0] = (rv_pl + rv_l) / 2, w[1] = (rv_pr + rv_r) / 2;
+    } else {
+      rv_in = m;
+      w[0] = rv_l, w[1] = rv_r;
+    }
+    rv_odd ^= 1;
+  }
+  for (int c = 0; c < 2; c++) {
+    int32_t v = sat16(w[c]) * (fx_gain >> 3) / 4096;
+    if (v > 12 || v < -12) {
+      fx_still = 0;
+    }
+    add[c] = v * (fx_mix >> 3) / 4096;
+  }
+}
+
 #define SUB 16
-void audio(int32_t *out, uint32_t frames) {
+static void audio_block(int32_t *out, uint32_t frames) {
   static vblock_t vb[VOICES];
   static int32_t lead_rate; /* the lead voice's matrix on the LFO's rate (one LFO for all) */
   const patch_t *P = &patch;
@@ -951,6 +1194,8 @@ void audio(int32_t *out, uint32_t frames) {
   for (uint32_t base = 0; base < frames; base += SUB) {
     uint32_t n = frames - base < SUB ? frames - base : SUB;
     player(base, n, ev, nev); /* the notes: keys, arpeggiator, sequencer */
+    fx_block(P, n);
+    int fx_want = fx_type(P->fx[0]);
 
     /* the LFO, a triangle; S&H takes a new random value at each of its cycles */
     int rate = clamp(P->p[PG_LFO][0] + ((lead_rate * 127) >> 15), 0, 127);
@@ -1107,12 +1352,20 @@ void audio(int32_t *out, uint32_t frames) {
         L += (int32_t)(((int64_t)l * amp) >> 15);
         R += (int32_t)(((int64_t)r * amp) >> 15);
       }
-      if (!any) {
+      if (!any && !fx_cur) {
         continue; /* silent: nothing to add */
       }
-      int32_t x2[2];
+      int32_t x2[2], wet[2];
       x2[0] = clamp((clamp(L, -(1 << 20), 1 << 20) * drive) >> 8, -(1 << 19), 1 << 19);
       x2[1] = clamp((clamp(R, -(1 << 20), 1 << 20) * drive) >> 8, -(1 << 19), 1 << 19);
+      if (fx_cur) { /* the effect hears it as LINE would play it */
+        for (int c = 0; c < 2; c++) {
+          int32_t v = clamp(x2[c], -49151, 49151), v3 = (int32_t)((((int64_t)v * v >> 15) * v) >> 15);
+          wet[c] = v - ((v3 * 4855) >> 15);
+        }
+        fx_run(wet[0], wet[1], fx_want, P->fx[3], wet);
+        x2[0] += wet[0], x2[1] += wet[1];
+      }
       if (modular) { /* +12 dB, then a stereo-linked peak limiter keeps it clean up to full scale */
         int32_t a0 = x2[0] < 0 ? -x2[0] : x2[0], a1 = x2[1] < 0 ? -x2[1] : x2[1];
         int32_t pk = (int32_t)(((int64_t)(a0 > a1 ? a0 : a1) * 4 * lim) >> 15);
@@ -1143,8 +1396,31 @@ void audio(int32_t *out, uint32_t frames) {
     idle &= vo[w].stage == 0;
   }
   env_idle = (uint8_t)idle;
+  fx_still = fx_cur ? fx_still + frames : FXM + 1; /* (a delay is silent between its repeats) */
+  fx_still = fx_still > 1u << 30 ? 1u << 30 : fx_still;
+  fx_idle = fx_still > FXM;
   env_now = vo[lead].stage ? vo[lead].env >> 9 : 0;
 }
+
+/* LOAD_METER 1: GLO's second page shows how much of its time audio() takes (of 256 frames' 5805 us), now and at most
+ * since the page was opened. In the emulator it stays 0 */
+#ifndef LOAD_METER
+#define LOAD_METER 0
+#endif
+#if LOAD_METER
+static volatile uint32_t load_now, load_max; /* us */
+void audio(int32_t *out, uint32_t frames) {
+  uint32_t t = micros();
+  audio_block(out, frames);
+  t = micros() - t;
+  if (t < 100000u) { /* (micros() went round: not a time) */
+    load_now = t > load_now ? t : load_now - (load_now - t) / 64;
+    load_max = t > load_max ? t : load_max;
+  }
+}
+#else
+void audio(int32_t *out, uint32_t frames) { audio_block(out, frames); }
+#endif
 
 /* ================================================================ notes */
 
@@ -1223,6 +1499,9 @@ static void note_off(int note) {
 
 #define DIM RGB(100, 100, 100)
 #define GRID RGB(40, 40, 40)
+#define GRID2 RGB(80, 80, 80)
+#define FXCOL RGB(120, 220, 230)
+#define PATCOL RGB(255, 200, 80)
 
 static void centered(int y, const char *s, uint16_t color, int font) {
   text((SCREEN_W - text_width(s, font)) / 2, y, s, color, font);
@@ -1237,6 +1516,7 @@ static void cat(char *d, const char *s) {
 }
 
 static uint8_t rec_on, rec_pos; /* step recording (loop) */
+static uint8_t keymap_on;       /* FX held: what the keys do is on the screen */
 static uint8_t save_dlg;        /* a dialog is up (DLG_*): the knobs' area is its own */
 enum { DLG_NONE, DLG_SAVE, DLG_FACTORY, DLG_COPY, DLG_CLEAR };
 
@@ -1244,10 +1524,10 @@ static void draw_header(void) {
   char s[40] = "", num[12];
   rect(0, 0, SCREEN_W, 62, BLACK);
   centered(4, ENAME[patch.engine], ECOLOR[patch.engine], FONT_BIG);
-  /* the output level, top left: LINE for audio gear, MOD +12 dB for a modular rig */
+  /* the output level (GLO's second page), top left: LINE for audio gear, MOD +12 dB for a modular rig */
   text(4, 2, store.outmode ? "MOD" : "LINE", store.outmode ? RGB(255, 80, 60) : DIM, FONT_SMALL);
-  if (store.outmode) {
-    text(4, 18, "+12dB", RGB(255, 80, 60), FONT_SMALL);
+  if (fx_type(patch.fx[0])) { /* and the effect */
+    text(4, 18, FNAME[fx_type(patch.fx[0])], FXCOL, FONT_SMALL);
   }
   /* top right: the arpeggiator, the sequencer */
   if (store.arp_on & ARP_ON) { /* ARP, or LATCH when its notes stay */
@@ -1340,12 +1620,16 @@ static void draw_scope(void) { draw_scope_ab(eff_a, eff_b); }
 static void draw_tabs(void) {
   rect(0, 150, SCREEN_W, 22, BLACK);
   for (int t = 0; t < TABS; t++) {
-    int p = TAB_PAGE[t], on = p == page || (p == PG_LFO && page == PG_LFO2);
+    int p = TAB_PAGE[t], two = p == PG_LFO || p == PG_GLO; /* two pages behind the button: two dots */
+    int second = (p == PG_LFO && page == PG_LFO2) || (p == PG_GLO && page == PG_OUT), on = p == page || second;
     const char *name = on ? PGNAME[page] : PGNAME[p]; /* the LFO tab says LFO2 on the second page */
     int x = 1 + t * 34, w = text_width(name, FONT_SMALL);
     uint16_t c = on ? ECOLOR[patch.engine] : DIM;
     text(x + (34 - w) / 2, 152, name, c, FONT_SMALL);
-    if (on) {
+    if (two) {
+      rect(x + 11, 168, 4, 4, on && !second ? c : GRID2);
+      rect(x + 19, 168, 4, 4, second ? c : GRID2);
+    } else if (on) {
       rect(x + 4, 169, 26, 2, c);
     }
   }
@@ -1525,6 +1809,12 @@ static uint8_t *knob_val(int pg, int k) {
   if (pg == PG_SEQ && k == 1) {
     return &store.patlen[pat_now]; /* LENGTH: the pattern's own */
   }
+  if (pg == PG_OUT) { /* OUTPUT: 0 LINE, 1 MOD; the other three do nothing */
+    return k ? 0 : &store.outmode;
+  }
+  if (pg == PG_FX) {
+    return k && !fx_type(patch.fx[0]) ? 0 : &patch.fx[k]; /* OFF: only TYPE */
+  }
   return pg == PG_ARP ? &store.arp[k] : pg == PG_SEQ ? &store.seq[k] : &patch.p[pg][k];
 }
 
@@ -1537,7 +1827,7 @@ static void knob_text(int k, const char *label, const char *s, int font) {
 
 static void draw_knob(int k) {
   char v[12];
-  if (save_dlg) {
+  if (save_dlg || keymap_on) {
     return;
   }
   if (page == PG_MTX) { /* ROUTE SOURCE DEST AMOUNT, for the chosen route */
@@ -1555,7 +1845,28 @@ static void draw_knob(int k) {
     knob_text(k, ML[k], v, FONT_BIG);
     return;
   }
-  int val = *knob_val(page, k);
+  const uint8_t *kv = knob_val(page, k);
+  if (!kv) {
+    knob_text(k, page == PG_FX ? FLABEL[0][k] : "", page == PG_FX ? "-" : "", FONT_SMALL);
+    return;
+  }
+  int val = *kv;
+  if (page == PG_OUT) {
+    knob_text(k, "OUTPUT", val ? "MOD" : "LINE", FONT_SMALL);
+    return;
+  }
+  if (page == PG_FX) { /* TYPE TIME FEEDBACK MIX (REVERB: PREDLY DECAY; SHIMMER: OCTAVE DECAY) */
+    int ty = fx_type(patch.fx[0]);
+    if (k == 0) {
+      knob_text(k, FLABEL[ty][k], FNAME[ty], FONT_SMALL);
+    } else if (k == 1 && ty == F_DELAY) {
+      knob_text(k, FLABEL[ty][k], DT_S[fx_dtime(val)], FONT_SMALL);
+    } else {
+      format_int(v, val);
+      knob_text(k, FLABEL[ty][k], v, FONT_BIG);
+    }
+    return;
+  }
   if (page == PG_ARP) { /* MODE RATE OCTAVE GATE */
     if (k == 0) {
       knob_text(k, AL[k], ANAME[arp_mode(val)], FONT_SMALL);
@@ -1617,6 +1928,7 @@ static void draw_knob(int k) {
 
 /* the warning over the middle: unsaved changes and a turn of PRESETS (the font has ASCII only) */
 #define WARN_MS 3000u
+#define FX_TAP_MS 300u /* FX held longer: the keys' map, no page */
 static uint8_t warn_on;
 static uint32_t warn_at;
 
@@ -1639,7 +1951,7 @@ static uint8_t save_to, toast_on; /* save_to: the slot (SAVE) or the pattern (CO
 static uint32_t save_dlg_at, toast_at;
 static char toast_s[28];
 
-static int overlay(void) { return warn_on || save_dlg || toast_on; } /* something over the middle */
+static int overlay(void) { return warn_on || save_dlg || toast_on || keymap_on; } /* something over the middle */
 
 static void draw_save_dlg(void) {
   uint16_t col = save_dlg == DLG_SAVE || save_dlg == DLG_COPY ? RGB(255, 200, 80) : RGB(255, 70, 60);
@@ -1740,6 +2052,120 @@ static void draw_toast(void) {
 
 static uint8_t want_scope, want_all;
 
+/* ---- GLO's second page: the output level */
+#if LOAD_METER
+static void draw_load(void) {
+  char t[32] = "LOAD ", n[12];
+  format_int(n, (int32_t)(load_now * 100u / 5805u));
+  cat(t, n);
+  cat(t, "%  MAX ");
+  format_int(n, (int32_t)(load_max * 100u / 5805u));
+  cat(t, n);
+  cat(t, "%");
+  rect(0, 128, SCREEN_W, 18, BLACK);
+  centered(129, t, load_max > 5000u ? RGB(255, 80, 60) : DIM, FONT_SMALL);
+}
+#endif
+static void draw_out(void) {
+  static const char *const N[2] = {"LINE", "MOD"}, *const M[2] = {"AUDIO GEAR", "+12dB RACK"};
+  rect(0, 64, SCREEN_W, 82, BLACK);
+  for (int i = 0; i < 2; i++) {
+    int x = 8 + i * 114, on = store.outmode == i;
+    uint16_t c = !on ? GRID2 : i ? RGB(255, 80, 60) : WHITE;
+    frame(x, 66, 110, 58, c);
+    text(x + (110 - text_width(N[i], FONT_BIG)) / 2, 70, N[i], c, FONT_BIG);
+    text(x + (110 - text_width(M[i], FONT_SMALL)) / 2, 104, M[i], on ? WHITE : GRID2, FONT_SMALL);
+  }
+#if LOAD_METER
+  draw_load();
+#endif
+}
+
+/* ---- the effect's page: the four, the one on lit; under them how it dies away: DELAY's repeats, the tail's fall
+ * (SHIMMER: and the octave over it) */
+static void draw_fx(void) {
+  static const uint8_t X[F_COUNT + 1] = {4, 36, 84, 140, 204};
+  int ty = fx_type(patch.fx[0]), h = 4 + patch.fx[3] * 42 / 127, b = patch.fx[2];
+  rect(0, 64, SCREEN_W, 82, BLACK);
+  for (int i = 0; i < F_COUNT; i++) {
+    int x = X[i] + i * 4, w = text_width(FNAME[i], FONT_SMALL) + 4;
+    if (i == ty) {
+      rect(x, 66, w, 18, FXCOL);
+    }
+    text(x + 2, 67, FNAME[i], i == ty ? BLACK : DIM, FONT_SMALL);
+  }
+  line(8, 142, 231, 142, GRID);
+  if (ty == F_DELAY) {
+    int step = 6 + DT_TICKS[fx_dtime(patch.fx[1])] * 2, y = h;
+    rect(8, 94, 4, 48, WHITE);
+    for (int x = 8 + step; x < 230 && y > 0; x += step) {
+      rect(x, 142 - y, 4, y, FXCOL);
+      y = y * (b * 240) / 32768;
+    }
+  } else if (ty) {
+    int x0 = 14 + (ty == F_REVERB ? patch.fx[1] / 4 : 0);
+    int32_t y = h << 12, keep = 3800 + b * 2; /* of 4096 a pixel */
+    rect(8, 94, 4, 48, WHITE);
+    for (int x = x0; x < 231; x++) {
+      int t = (int)(y >> 12);
+      if (t > 0) {
+        rect(x, 142 - t, 1, t, FXCOL);
+      }
+      if (ty == F_SHIMMER && t > 1 && (x & 3) == 0) { /* sparks, the higher the more OCTAVE */
+        rect(x, 142 - t - 2 - (int)((random32() >> 24) * patch.fx[1] >> 13), 2, 2, WHITE);
+      }
+      y = (y >> 6) * keep >> 6;
+    }
+  }
+}
+
+/* ---- FX held: the keys pick. White: the 16 chords; black: patterns 1..8, POLY, ARP, LATCH */
+static const uint8_t KEY_WHITE[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26};
+static const uint8_t KEY_BLACK[11] = {1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25};
+static uint32_t keymap_lit(void) { /* the keys that are what is on now */
+  uint32_t m = 1u << KEY_BLACK[pat_next & 7];
+  m |= patch.chord == CH_POLY ? 1u << KEY_BLACK[8] : 1u << KEY_WHITE[patch.chord & 15];
+  m |= store.arp_on & ARP_ON ? 1u << KEY_BLACK[9] : 0;
+  m |= store.arp_on & ARP_LATCH ? 1u << KEY_BLACK[10] : 0;
+  return m;
+}
+static void map_cell(int x, int y, int w, const char *t, int on, uint16_t c) {
+  rect(x, y, w, 19, on ? c : RGB(28, 28, 32));
+  text(x + (w - text_width(t, FONT_SMALL)) / 2, y + 2, t, on ? BLACK : c, FONT_SMALL);
+}
+static void draw_keymap(void) {
+  static const char *const LAST[3] = {"POLY", "ARP", "LATCH"};
+  uint16_t green = RGB(130, 255, 140), col = ECOLOR[patch.engine];
+  uint32_t lit = keymap_lit();
+  char n[2] = "1";
+  rect(0, 62, SCREEN_W, SCREEN_H - 62, BLACK);
+  for (int i = 0; i < 16; i++) {
+    int on = patch.chord == i;
+    rect(1 + (i & 3) * 60, 62 + (i >> 2) * 21, 58, 19, on ? col : RGB(28, 28, 32));
+    text(1 + (i & 3) * 60 + (58 - text_width(CHORDS[i].name, FONT_SMALL)) / 2, 64 + (i >> 2) * 21, CHORDS[i].name,
+         on ? BLACK : WHITE, FONT_SMALL);
+  }
+  text(4, 153, "PAT", PATCOL, FONT_SMALL);
+  for (int i = 0; i < 8; i++) {
+    n[0] = (char)('1' + i);
+    map_cell(36 + i * 25, 151, 23, n, pat_next == i, PATCOL);
+  }
+  for (int i = 0; i < 3; i++) {
+    map_cell(36 + i * 67, 174, 65, LAST[i], lit >> KEY_BLACK[8 + i] & 1, green);
+  }
+  for (int i = 0; i < 16; i++) {
+    rect(i * 15, 200, 14, 36, lit >> KEY_WHITE[i] & 1 ? col : RGB(200, 200, 200));
+  }
+  for (int i = 0; i < 11; i++) {
+    int k = KEY_BLACK[i], w = 0;
+    while (KEY_WHITE[w] < k) { /* the white keys to its left */
+      w++;
+    }
+    rect(w * 15 - 6, 200, 11, 21, BLACK);
+    rect(w * 15 - 4, 200, 7, 19, lit >> k & 1 ? (i < 8 ? PATCOL : green) : i < 8 ? RGB(110, 85, 35) : RGB(50, 100, 55));
+  }
+}
+
 /* the middle of the screen: the matrix, the steps, or the scope */
 static void draw_middle(void) {
   if (page == PG_MTX) {
@@ -1750,6 +2176,10 @@ static void draw_middle(void) {
     draw_lfo();
   } else if (page == PG_ENV) {
     draw_env();
+  } else if (page == PG_OUT) {
+    draw_out();
+  } else if (page == PG_FX) {
+    draw_fx();
   } else {
     draw_scope();
   }
@@ -1758,6 +2188,10 @@ static void draw_middle(void) {
 static void draw_all(void) {
   clear(BLACK);
   draw_header();
+  if (keymap_on) {
+    draw_keymap();
+    return;
+  }
   if (save_dlg) {
     draw_save_dlg();
   } else if (warn_on) {
@@ -2060,20 +2494,62 @@ static int splash_touched(void) {
 
 /* ================================================================ setup / loop */
 
+/* a wide knob: one a detent when turned slowly, up to 8 when turned fast; back to one as it turns round, so that the way
+ * back to a value passed is a fine one */
 static int accel(int e, int32_t detents) {
   static uint32_t last[ENC_COUNT];
-  uint32_t now = millis(), dt = now - last[e];
+  static int8_t way[ENC_COUNT];
+  uint32_t now = millis();
+  int n = detents < 0 ? -detents : detents, w = detents < 0 ? -1 : 1;
   if (!detents) {
     return 0;
   }
-  last[e] = now;
-  return detents * (dt < 25 ? 4 : dt < 60 ? 2 : 1);
+  uint32_t dt = (now - last[e]) / (uint32_t)n; /* (several in one pass: the time of each) */
+  int by = w != way[e] ? 1 : dt < 35 ? 8 : dt < 90 ? 4 : dt < 220 ? 2 : 1;
+  last[e] = now, way[e] = (int8_t)w;
+  return detents * by;
+}
+
+/* a knob that picks one of a few: how many; 0 for an amount */
+static int choices(int pg, int k) {
+  switch (pg) {
+    case PG_MAIN: return k == 0 && is_chip(patch.engine) ? C_COUNT : k == 1 && patch.engine == E_FM ? RATIO_N : 0;
+    case PG_LFO: return k == 2 ? 4 : 0;                                             /* TARGET */
+    case PG_LFO2: return k == 0 ? L_COUNT : k == 1 ? 2 : 0;                         /* SHAPE KEYSYNC */
+    case PG_GLO: return k == 0 ? 4 : 0;                                             /* INVERT */
+    case PG_ARP: return k == 0 ? A_COUNT : k == 1 ? RATES : k == 2 ? 4 : 0;         /* MODE RATE OCTAVE */
+    case PG_SEQ: return k == 1 ? STEPS : k == 3 ? 2 : 0;                            /* LENGTH SYNC */
+    case PG_FX: return k == 0 ? F_COUNT : k == 1 && fx_type(patch.fx[0]) == F_DELAY ? DTIMES : 0; /* TYPE TIME */
+    default: return 0;
+  }
+}
+
+static int knob_turn(int pg, int k, int v, int32_t det, int shift) { /* the value v of a page's knob k, det detents on */
+  int n = choices(pg, k);
+  if (!det) {
+    return v;
+  }
+  if (pg == PG_OUT) {
+    return det > 0;
+  }
+  if (pg == PG_SEQ && k == 1) {
+    int len = clamp(seq_len(v) + det, 1, STEPS);
+    return len == seq_len(v) ? v : len_val(len);
+  }
+  if (n) { /* the next one a detent, in the middle of its share */
+    int was = v * n >> 7, c = clamp(was + det, 0, n - 1);
+    return c == was ? v : (2 * c + 1) * 64 / n;
+  }
+  return clamp(v + (shift ? det : accel(ENC_KNOB1 + k, det)), 0, 127); /* SHIFT: fine, one a detent */
 }
 
 static void load_slot(void) {
   patch = store.patches[store.slot & 7];
   patch.engine %= E_COUNT;
   patch.chord %= CHORD_COUNT;
+  for (int k = 0; k < 4; k++) {
+    patch.fx[k] &= 127;
+  }
   modified = 0;
 }
 
@@ -2102,7 +2578,18 @@ static void clock_setup(void) {
   }
 }
 
+static int same_patch(const patch_t *x, const patch_t *y) {
+  const uint8_t *a = (const uint8_t *)x, *b = (const uint8_t *)y;
+  for (unsigned i = 0; i < sizeof(patch_t); i++) {
+    if (a[i] != b[i]) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
 void setup(void) {
+  fx_layout();
   for (int t = 0; t < WT_N; t++) {
     gen_table(WT[t], HARM[t]);
   }
@@ -2131,6 +2618,9 @@ void setup(void) {
           d->mtx[r][k] = o->mtx[r][k];
         }
       }
+      for (int k = 0; k < 4; k++) {
+        d->fx[k] = FX_INIT[k];
+      }
     }
     for (int k = 0; k < 4; k++) {
       store.arp[k] = store_v4.arp[k], store.seq[k] = store_v4.seq[k];
@@ -2142,7 +2632,67 @@ void setup(void) {
       store.patlen[p] = store_v4.patlen[p];
     }
     store.cur_pat = store_v4.cur_pat;
-    loaded = 1;
+    loaded = 2;
+  }
+  if (!loaded && !settings_load(&store_v5, sizeof store_v5) && store_v5.magic == STORE_MAGIC_V5) {
+    /* "PRI5": everything carried over, the effect off */
+    store.magic = STORE_MAGIC;
+    store.octave = store_v5.octave, store.slot = store_v5.slot;
+    store.outmode = store_v5.outmode, store.arp_on = store_v5.arp_on;
+    for (int i = 0; i < 8; i++) {
+      patch_t *d = &store.patches[i];
+      const patch_v5_t *o = &store_v5.patches[i];
+      d->engine = o->engine, d->chord = o->chord;
+      for (int q = 0; q < PG_COUNT; q++) {
+        for (int k = 0; k < 4; k++) {
+          d->p[q][k] = o->p[q][k];
+        }
+      }
+      for (int r = 0; r < ROUTES; r++) {
+        for (int k = 0; k < 3; k++) {
+          d->mtx[r][k] = o->mtx[r][k];
+        }
+      }
+      for (int k = 0; k < 4; k++) {
+        d->fx[k] = FX_INIT[k];
+      }
+    }
+    for (int k = 0; k < 4; k++) {
+      store.arp[k] = store_v5.arp[k], store.seq[k] = store_v5.seq[k];
+    }
+    for (int p = 0; p < PATS; p++) {
+      for (int i = 0; i < STEPS; i++) {
+        store.pat[p][i] = store_v5.pat[p][i];
+      }
+      store.patlen[p] = store_v5.patlen[p];
+    }
+    store.cur_pat = store_v5.cur_pat;
+    loaded = 2;
+  }
+  if (loaded) { /* a preset still as the factory made it, from before it had its effect: with it now */
+    for (int p = 0; p < 8; p++) {
+      patch_t was = FACTORY[p];
+      for (int k = 0; k < 4; k++) {
+        was.fx[k] = FX_INIT[k];
+      }
+      if (same_patch(&store.patches[p], &was) || (p == 3 && same_patch(&store.patches[p], &FM_V5))) {
+        store.patches[p] = FACTORY[p];
+      }
+    }
+  }
+  if (loaded == 2) { /* from an older version: a pattern nobody changed becomes the new one */
+    for (int p = 0; p < PATS; p++) {
+      int same = store.patlen[p] == 127;
+      for (int i = 0; i < STEPS; i++) {
+        same &= store.pat[p][i] == (p < 4 ? PAT_V5[p][i] : 0);
+      }
+      for (int i = 0; same && i < STEPS; i++) {
+        store.pat[p][i] = PAT_INIT[p][i];
+      }
+      if (same) {
+        store.patlen[p] = (uint8_t)len_val(PATLEN_INIT[p]);
+      }
+    }
   }
   if (!loaded) {
     store.magic = STORE_MAGIC;
@@ -2159,9 +2709,9 @@ void setup(void) {
     }
     for (int p = 0; p < PATS; p++) {
       for (int i = 0; i < STEPS; i++) {
-        store.pat[p][i] = p < 4 ? PAT_INIT[p][i] : 0;
+        store.pat[p][i] = PAT_INIT[p][i];
       }
-      store.patlen[p] = 127; /* 16 steps */
+      store.patlen[p] = (uint8_t)len_val(PATLEN_INIT[p]);
     }
     store.cur_pat = 0;
   }
@@ -2191,6 +2741,58 @@ void setup(void) {
 
 static uint8_t store_dirty;
 static uint32_t store_at;
+
+static void arp_switch(void) { /* on or off (LATCH stays as it was, the notes latched go) */
+  store.arp_on ^= ARP_ON;
+  latch_n = 0;
+  arp_publish();
+  store_dirty = 1, store_at = millis();
+}
+
+static void latch_switch(void) { /* LATCH on (and the arpeggiator with it) or off */
+  store.arp_on = (uint8_t)(store.arp_on & ARP_LATCH ? store.arp_on & ~ARP_LATCH : ARP_ON | ARP_LATCH);
+  latch_n = 0; /* afresh: the keys held now, if any, are the first notes */
+  for (int i = 0; i < nstack && latching() && latch_n < 16; i++) {
+    latch_set[latch_n++] = stack[i];
+  }
+  arp_publish();
+  store_dirty = 1, store_at = millis();
+}
+
+/* a key with FX held */
+static void keymap_press(int key) {
+  static uint8_t mono = 4; /* the chord POLY goes back to */
+  for (int i = 0; i < 16; i++) {
+    if (KEY_WHITE[i] == key && patch.chord != i) {
+      patch.chord = (uint8_t)i;
+      modified = 1;
+    }
+  }
+  for (int i = 0; i < 11; i++) {
+    if (KEY_BLACK[i] != key) {
+      continue;
+    }
+    if (i < 8) { /* the pattern: now when stopped, at the end of the one playing when it runs */
+      if (!rec_on) {
+        pat_next = (uint8_t)i;
+        store.cur_pat = pat_next;
+        store_dirty = 1, store_at = millis();
+      }
+    } else if (i == 8) {
+      if (patch.chord == CH_POLY) {
+        patch.chord = mono;
+      } else {
+        mono = patch.chord, patch.chord = CH_POLY;
+      }
+      modified = 1;
+    } else if (i == 9) {
+      arp_switch();
+    } else {
+      latch_switch();
+    }
+  }
+  want_all = 1;
+}
 
 /* step recording: the note (0: a rest) into the step marked, then the mark to the next; full: the end */
 static void rec_step(int note) {
@@ -2235,9 +2837,46 @@ void loop(void) {
     }
   }
 
+  /* FX: tapped, the effect's page; held, the keys pick (chord, pattern ...) and the screen shows which is which */
+  static uint8_t fx_down, fx_used;
+  static uint32_t fx_at;
+  if (button_pressed(BTN_FX) && !save_dlg) {
+    fx_down = 1, fx_used = 0, fx_at = millis();
+  }
+  if (fx_down && save_dlg) { /* SAVE while it is held: the dialog has the screen */
+    fx_down = 0, keymap_on = 0, want_all = 1;
+  }
+  int fx_keys = fx_down; /* (a key in the pass that lets FX go still counts) */
+  if (fx_down && !keymap_on && button_held(BTN_FX) && millis() - fx_at >= FX_TAP_MS) {
+    keymap_on = 1, warn_on = 0, toast_on = 0, want_all = 1;
+  }
+
+  /* SEL alone, pressed and let go, is a rest while recording: not when it was SHIFT for something */
+  static uint8_t sel_alone;
+  if (button_pressed(BTN_SEL)) {
+    sel_alone = rec_on && !save_dlg;
+  }
+  if (sel_alone) {
+    for (int e = 0; e < ENC_COUNT; e++) {
+      sel_alone = sel_alone && !encoder(e);
+    }
+    for (int b = 0; b < BTN_COUNT; b++) {
+      sel_alone = sel_alone && (b == BTN_SEL || !button_pressed(b));
+    }
+    for (int k = 0; k < KEY_COUNT; k++) {
+      sel_alone = sel_alone && !key_pressed(k);
+    }
+  }
+
   /* notes from the keys and MIDI; while step recording, a key is also the next step */
   for (int k = 0; k < KEY_COUNT; k++) {
-    if (key_pressed(k)) {
+    if (key_pressed(k) && fx_keys) {
+      keymap_press(k);
+      fx_used = 1, held[k] = 0xFF;
+      if (button_held(BTN_FX) && !keymap_on) {
+        keymap_on = 1, warn_on = 0, toast_on = 0;
+      }
+    } else if (key_pressed(k)) {
       held[k] = (uint8_t)(base + k);
       note_on(held[k], 100);
       midi_send(0x90, held[k], 100);
@@ -2245,10 +2884,18 @@ void loop(void) {
         rec_step(held[k]);
       }
     }
-    if (key_released(k)) {
+    if (key_released(k) && held[k] != 0xFF) {
       note_off(held[k]);
       midi_send(0x80, held[k], 0);
     }
+  }
+  if (fx_down && !button_held(BTN_FX)) { /* let go: nothing picked and not held for long, the effect's page */
+    if (!fx_used && !keymap_on && page != PG_FX) {
+      page = PG_FX;
+      want_all = 1;
+    }
+    want_all |= keymap_on;
+    fx_down = 0, keymap_on = 0;
   }
   while (midi_read(&st, &d1, &d2)) {
     uint8_t t = st & 0xF0;
@@ -2274,26 +2921,23 @@ void loop(void) {
   /* pages; ARP also turns the arpeggiator on and off (on its own page: the press only toggles it) */
   for (int t = 0; t < TABS; t++) {
     int p = TAB_PAGE[t];
-    if (!button_pressed(PGBTN[p])) {
+    if (!button_pressed(PGBTN[p]) || save_dlg || keymap_on) { /* (a dialog waits for its answer) */
       continue;
     }
     if (p == PG_LFO && page == PG_LFO) { /* LFO again: its second page; and back */
       p = PG_LFO2;
     }
-    if (p == PG_ARP && shift) { /* SHIFT + ARP: LATCH on (and the arpeggiator with it) or off */
-      store.arp_on = (uint8_t)(store.arp_on & ARP_LATCH ? store.arp_on & ~ARP_LATCH : ARP_ON | ARP_LATCH);
-      latch_n = 0; /* afresh: the keys held now, if any, are the first notes */
-      for (int i = 0; i < nstack && latching() && latch_n < 16; i++) {
-        latch_set[latch_n++] = stack[i];
-      }
-      arp_publish();
-      store_dirty = 1, store_at = millis();
+    if (p == PG_GLO && page == PG_GLO) { /* GLO again: the output level; and back */
+      p = PG_OUT;
+#if LOAD_METER
+      load_max = 0;
+#endif
+    }
+    if (p == PG_ARP && shift) { /* SHIFT + ARP: LATCH */
+      latch_switch();
       draw_header();
     } else if (p == PG_ARP && (page == PG_ARP || !(store.arp_on & ARP_ON))) {
-      store.arp_on ^= ARP_ON; /* (LATCH stays as it was, the notes latched go) */
-      latch_n = 0;
-      arp_publish();
-      store_dirty = 1, store_at = millis();
+      arp_switch();
       draw_header();
     }
     if (p != page) {
@@ -2312,7 +2956,7 @@ void loop(void) {
   }
 
   /* the four knobs: on the matrix page ROUTE SOURCE DEST AMOUNT */
-  if (page == PG_MTX && !save_dlg) {
+  if (page == PG_MTX && !save_dlg && !keymap_on) {
     int32_t e0 = encoder(ENC_KNOB1), e1 = encoder(ENC_KNOB2), e2 = encoder(ENC_KNOB3);
     int32_t e3 = shift ? encoder(ENC_KNOB4) : accel(ENC_KNOB4, encoder(ENC_KNOB4)); /* SHIFT: one a detent */
     int r = clamp(route + e0, 0, ROUTES - 1); /* the route first: turns in the same pass go to the new one */
@@ -2334,16 +2978,22 @@ void loop(void) {
       }
     }
   }
-  for (int k = 0; k < 4 && page != PG_MTX && !save_dlg; k++) {
+  for (int k = 0; k < 4 && page != PG_MTX && !save_dlg && !keymap_on; k++) {
     uint8_t *pv = knob_val(page, k);
     int32_t det = encoder(ENC_KNOB1 + k);
-    int v = clamp(*pv + (shift ? det : accel(ENC_KNOB1 + k, det)), 0, 127); /* SHIFT: fine, one a detent */
-    if (v == *pv) {
+    int v = pv ? knob_turn(page, k, *pv, det, shift) : 0;
+    if (!pv || v == *pv) {
       continue;
     }
     int was = *pv;
     *pv = (uint8_t)v;
     draw_knob(k);
+    if (page == PG_OUT) { /* kept in flash, for every preset */
+      save_pending = 1;
+      draw_header();
+      want_scope = 1;
+      continue;
+    }
     if (page == PG_ARP || page == PG_SEQ) { /* not the sound: kept by itself, a moment after the last turn */
       store_dirty = 1, store_at = millis();
       if (page == PG_SEQ) {
@@ -2369,13 +3019,22 @@ void loop(void) {
     if ((page == PG_MAIN && k < 2) || page == PG_ENV || page == PG_LFO || page == PG_LFO2) {
       want_scope = 1;
     }
+    if (page == PG_FX) {
+      want_scope = 1;
+      if (k == 0) { /* TYPE: the other knobs are named after it */
+        draw_header();
+        for (int j = 1; j < 4; j++) {
+          draw_knob(j);
+        }
+      }
+    }
     if (page == PG_GLO && k == 0 && (was >> 5) != (v >> 5)) {
       draw_header();
     }
   }
 
   /* engine, chord (the last one: POLY), preset, octave */
-  int32_t de = encoder(ENC_SELECT), dc = encoder(ENC_ALGORITHM), dp = encoder(ENC_PRESETS);
+  int32_t de = encoder(ENC_SELECT), dc = encoder(ENC_ALGORITHM), dp = keymap_on ? 0 : encoder(ENC_PRESETS);
   /* every detent counts, even several in one pass */
   if (de) {
     patch.engine = (uint8_t)(((patch.engine + de) % E_COUNT + E_COUNT) % E_COUNT);
@@ -2387,6 +3046,7 @@ void loop(void) {
     patch.chord = (uint8_t)(((patch.chord + dc) % CHORD_COUNT + CHORD_COUNT) % CHORD_COUNT);
     modified = 1;
     draw_header();
+    want_all |= keymap_on;
   }
   int sel = button_pressed(BTN_SEL);
   if (save_dlg) { /* a dialog: PRESETS picks where to (SAVE, COPY), SEL says no, 15 s with nothing says no too */
@@ -2439,17 +3099,15 @@ void loop(void) {
     warn_on = 0;
     want_all = 1;
   }
-  if (sel && rec_on) { /* recording: a rest (else SEL alone does nothing: it is SHIFT) */
-    rec_step(0);
+  if (sel_alone && button_released(BTN_SEL)) { /* recording: a rest (else SEL alone does nothing: it is SHIFT) */
+    sel_alone = 0;
+    if (rec_on) {
+      rec_step(0);
+    }
   }
   int oct = clamp(store.octave + button_pressed(BTN_OCT_UP) - button_pressed(BTN_OCT_DOWN), -2, 2);
   if (oct != store.octave) {
     store.octave = (int8_t)oct;
-    draw_header();
-  }
-  if (button_pressed(BTN_FX)) { /* the output level: LINE <-> MOD (kept in flash, for every preset) */
-    store.outmode = !store.outmode;
-    save_pending = 1;
     draw_header();
   }
   if (button_pressed(BTN_SAVE)) {
@@ -2536,7 +3194,10 @@ void loop(void) {
     store_dirty = 0;
     save_pending = 1;
   }
-  if (save_pending && env_idle && !gate && !seq_play) { /* saving stalls the sound: only when silent */
+  static uint32_t save_from; /* saving stalls the sound: only when silent; a long tail gets 8 s to die away */
+  if (!save_pending || !env_idle || gate || seq_play) {
+    save_from = millis();
+  } else if (fx_idle || millis() - save_from > 8000u) {
     settings_save(&store, sizeof store);
     save_pending = 0;
   }
@@ -2550,6 +3211,7 @@ void loop(void) {
   }
   if (shown_pat != pat_now) { /* the pattern changed (at the end of the last one): its steps, the header */
     shown_pat = pat_now;
+    want_all |= keymap_on;
     if (page == PG_SEQ && !overlay()) {
       draw_header();
       draw_seq();
@@ -2571,6 +3233,14 @@ void loop(void) {
     want_all = want_scope = 0;
     draw_all();
     shown_pos = seq_pos;
+  } else if ((page == PG_FX || page == PG_OUT) && !overlay() && want_scope) {
+    want_scope = 0;
+    draw_middle();
+#if LOAD_METER
+  } else if (page == PG_OUT && !overlay() && millis() - scope_at > 250) {
+    scope_at = millis();
+    draw_load();
+#endif
   } else if ((page == PG_LFO2 || page == PG_LFO) && !overlay() && millis() - scope_at > 70 &&
              (want_scope || lfo_drawn_w != lfo_hist_w || lfo_drawn_shape != lfo_shape(patch.p[PG_LFO2][0]))) {
     want_scope = 0;
@@ -2591,12 +3261,13 @@ void loop(void) {
   /* lights: the page, the octave, ARP, PLAY on the beat, REC, SAVE while unsaved, the keys sounding */
   for (int t = 0; t < TABS; t++) {
     int p = TAB_PAGE[t];
-    led_button(PGBTN[p], p == page || (p == PG_LFO && page == PG_LFO2) || (p == PG_ARP && (store.arp_on & ARP_ON)));
+    led_button(PGBTN[p], p == page || (p == PG_LFO && page == PG_LFO2) || (p == PG_GLO && page == PG_OUT) ||
+                             (p == PG_ARP && (store.arp_on & ARP_ON)));
   }
   led_button(BTN_OCT_DOWN, store.octave < 0);
   led_button(BTN_OCT_UP, store.octave > 0);
   led_button(BTN_SAVE, modified && (millis() & 512));
-  led_button(BTN_FX, store.outmode);
+  led_button(BTN_FX, fx_type(patch.fx[0]) || page == PG_FX || keymap_on);
   led_button(BTN_SEL, shift || save_dlg); /* SHIFT held, or a dialog waiting for its answer */
   led_button(BTN_PLAY, seq_play ? beat_led : 0);
   led_button(BTN_REC, rec_on && (millis() & 256));
@@ -2616,6 +3287,9 @@ void loop(void) {
         lit |= 1u << (nt[j] - base);
       }
     }
+  }
+  if (keymap_on) {
+    lit = keymap_lit();
   }
   for (int k = 0; k < KEY_COUNT; k++) {
     led_key(k, lit >> k & 1);
