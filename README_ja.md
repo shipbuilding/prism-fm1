@@ -1,6 +1,6 @@
-# PRISM — FM-1用マルチエンジン・コードボイス
+# PRISM — FM-1に7つのシンセ音源を
 
-foma（https://github.com/konsumer/foma）をベースにした、M-VAVE FM-1用のカスタムファームウェアです（バージョン1.2、制作：oasi instruments）。鍵盤1つで最大4音のコードを鳴らすか、4ボイスのポリシンセとして弾けます。音源エンジンは7種類（WAVE、SUPER、VA、FM、ADD、CHIP、CHIPARP）から選べ、フィルター、ADSR、LFO、モジュレーションマトリクス、アルペジエーター、シーケンサー、エフェクター（ディレイ／リバーブ／シマー）を備えています。プリセットは8つあります。
+80〜90年代の伝説的なシンセの音作りから着想を得た7種類の音源を、M-VAVE FM-1に載せる無料のカスタムファームウェアです（バージョン1.2、制作：oasi instruments）。ウェーブテーブル（WAVE）、スーパーソウ（SUPER）、バーチャルアナログ（VA）、FM、加算合成（ADD）、8ビットチップ（CHIP）、チップアルペジオ（CHIPARP）を切り替えて使えます。鍵盤1つで最大4音のコードを鳴らすことも、4ボイスのポリシンセとして弾くこともできます。フィルター、ADSR、LFO、モジュレーションマトリクス、アルペジエーター、シーケンサー、エフェクター（ディレイ／リバーブ／シマー）を備え、プリセットは8つあります。foma（https://github.com/konsumer/foma）をベースにしています。
 
 ALM Busy CircuitsのMCO MkIIから着想を得ました（ALMとは無関係です）。
 
@@ -17,7 +17,7 @@ ALM Busy CircuitsのMCO MkIIから着想を得ました（ALMとは無関係で�
 | 操作 | 機能 |
 |---|---|
 | 鍵盤 / MIDIノート | ルート音（最後に押した音が優先。押したまま次の鍵を弾くとレガート） |
-| SELECT | エンジン：WAVE / SUPER / VA / FM / ADD |
+| SELECT | エンジン：WAVE / SUPER / VA / FM / ADD / CHIP / CHIPARP |
 | ALGORITHM | コード（16種類：UNISON, OCTAVE, FIFTH, POWER, MAJOR, MINOR, SUS2, SUS4, MAJ7, MIN7, DOM7, MIN9, ADD9, DIM, AUG, QUARTAL）。リストの最後の「POLY」にするとポリフォニックになる |
 | ARP | アルペジエーターのオン／オフ（ARPページが開く。ARPページを開いた状態で押すとオフ）。SEL＋ARPでLATCHのオン／オフ |
 | SEQ | シーケンサーのページ（16ステップのグリッド） |

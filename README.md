@@ -2,10 +2,11 @@
 
 ![PRISM](docs/card.png)
 
-**A multi-engine chord voice for the M-VAVE FM-1**, in the spirit of the 90s and 00s digital synths. One key plays a
-chord of up to four notes through one of seven engines, or the FM-1 becomes a 4-voice polysynth. A resonant filter,
-an ADSR, an LFO with seven shapes, a 4-route modulation matrix, an arpeggiator with latch, a 16-step sequencer
-with 8 patterns and an effect (delay, reverb or shimmer). Eight presets, kept in flash.
+**Seven synth engines for the M-VAVE FM-1**, inspired by the synthesis behind legendary 80s and 90s synths:
+wavetable, supersaw, virtual analog, FM, additive, 8-bit chip and chip arp. Play a chord of up to four notes with one
+key, or switch to POLY for a 4-voice polysynth. A resonant filter, an ADSR, an LFO with seven shapes, a 4-route
+modulation matrix, an arpeggiator with latch, a 16-step sequencer with 8 patterns and an effect (delay, reverb or
+shimmer). Eight presets, kept in flash.
 
 Inspired by the ALM Busy Circuits MCO MkII (not affiliated with ALM).
 
