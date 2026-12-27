@@ -449,7 +449,8 @@ const TEXT = {
   mismatch: 'Written, but the FM-1 reports another identity: ',
   badreq: 'The FM-1 asked for something outside the package.'
 }
-const STOCK_SHA256 = 'db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a'
+const STOCK_SHA256 = 'db1642b2b6fa5c2cccb11ffd13878068bb28601678d3644049f99dc40e7edb8a' // V15
+const V16_SHA256 = 'd017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5' // m-vave.com's since 2026-10-21: not installed from here, only named
 let other = null
 let stock = null
 
@@ -567,7 +568,8 @@ $('stockfile').addEventListener('change', async (e) => {
     if (hex === STOCK_SHA256) {
       stock = raw
       $('stockinfo').textContent = "That is M-VAVE's FM-1 V15."
-    } else $('stockinfo').textContent = "That is not M-VAVE's FM-1 V15 file: choose the file from the link above."
+    } else if (hex === V16_SHA256) $('stockinfo').textContent = "That is M-VAVE's V16. This page installs only V15: choose the file from the link above."
+    else $('stockinfo').textContent = "That is not M-VAVE's FM-1 V15 file: choose the file from the link above."
   }
   setBusy(busy)
 })
