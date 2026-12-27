@@ -4,6 +4,8 @@
 
 ALM Busy CircuitsのMCO MkIIから着想を得ました（ALMとは無関係です）。
 
+デモ動画（PRISM 1.2）：[YouTubeで見る](https://www.youtube.com/watch?v=qy3r_5i_4M0)
+
 チートシート（A4・1枚）：[PNG](docs/cheatsheet_ja.png) ・ [PDF](docs/cheatsheet_ja.pdf)（英語版：[PNG](docs/cheatsheet.png) ・ [PDF](docs/cheatsheet.pdf)）
 
 [![PRISMチートシート](docs/cheatsheet_ja.png)](docs/cheatsheet_ja.pdf)
