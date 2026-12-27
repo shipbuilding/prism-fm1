@@ -5,9 +5,7 @@ const X = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(proces
 const mem = () => X.memory.buffer;
 const render = (n) => { for (let d = 0; d < n; d += 1024) X.web_render(Math.min(1024, n - d)); };
 X.web_boot();
-render(4410);
-X.web_keys(1 << 7); // C4: preset 1, a minor 7th, its wavetable moving with the envelope
-render(44100 * 0.6);
+render(44100 * 2.15); // the start screen, all of it: the crystal and the eight characters
 const W = 240, f = new Uint16Array(mem(), X.web_fb(), W * W), raw = Buffer.alloc(W * (1 + W * 3));
 for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
   let v = f[y * W + x]; v = ((v >> 8) & 255) | ((v & 255) << 8);

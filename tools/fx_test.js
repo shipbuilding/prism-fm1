@@ -1,13 +1,12 @@
 // PRISM 1.2 effect test:
-//  1. OFF: the sound is 1.1's, sample for sample (with the 1.1 firmware given)
 //  2. DELAY: the echoes come a TIME apart, at any tempo
 //  3. every DECAY / FEEDBACK x TIME / OCTAVE x MIX at full scale: the tail dies away, nothing runs away
 //  4. changing TYPE while it sounds: no jump, nothing left of the one before
 //  5. LINE and MOD with the effect, POLY and full resonance: within full scale; silence in the end
 //  6. an effect is kept with the preset; saving waits for the tail
-//   node fx_test.js firmware.wasm [1.1 firmware.wasm] [OUTDIR for screenshots]
+//   node fx_test.js firmware.wasm [OUTDIR for screenshots]
 const { SR, ENC, BTN, hz, rms, peak, level, machine, check, done } = require("./panel.js");
-const FW = process.argv[2], OLD = process.argv.slice(3).find((a) => a.endsWith(".wasm")), OUT = process.argv.slice(3).find((a) => !a.endsWith(".wasm"));
+const FW = process.argv[2], OUT = process.argv[3];
 const shot = (m, n) => { if (OUT) m.shot(`${OUT}/screen-${n}.png`); };
 const FULL = 32767 / 65536;
 const NAMES = ["OFF", "DELAY", "REVERB", "SHIMMER"];
@@ -17,28 +16,6 @@ function effect(m, type, a, b, mix) {
   m.fine(ENC.K1, -4); if (type) m.fine(ENC.K1, type);
   if (!type) return;
   m.fine(ENC.K2, -127); m.fine(ENC.K2, a); m.fine(ENC.K3, -127); m.fine(ENC.K3, b); m.fine(ENC.K4, -127); m.fine(ENC.K4, mix);
-}
-
-// ---- 1
-if (OLD) {
-  const n = machine(FW), o = machine(OLD);
-  let diff = 0, heard = 0;
-  for (let p = 0; p < 8; p++) {
-    if (p === 3) continue; // 4 has a new sound in 1.2: past it in one turn (its LFO would leave another phase behind)
-    if (p) {
-      n.X.web_encoder(ENC.PRESETS, 1); n.render(4410); o.render(4410); // the effect off is a change: this turn only warns
-      for (const m of [n, o]) { m.X.web_encoder(ENC.PRESETS, p === 4 ? 2 : 1); m.render(4410); }
-    }
-    n.dry(); o.render(2205 * 5); // the same time, without a hand on it
-    for (const m of [n, o]) m.X.web_keys(1 << 7 | 1 << 11);
-    const [a, a2] = n.render2(SR), [b, b2] = o.render2(SR);
-    n.X.web_keys(0); o.X.web_keys(0);
-    const [c, c2] = n.render2(SR * 2), [d, d2] = o.render2(SR * 2);
-    for (let i = 0; i < a.length; i++) { if (a[i] !== b[i] || a2[i] !== b2[i]) diff++; }
-    for (let i = 0; i < c.length; i++) { if (c[i] !== d[i] || c2[i] !== d2[i]) diff++; }
-    heard += rms(a) > 0.005;
-  }
-  check(diff === 0 && heard === 7, `OFF: the presets (but 4, which is new) as in 1.1, sample for sample (${diff} differ)`);
 }
 
 // ---- 2

@@ -1,11 +1,11 @@
 /* PRISM: a multi-engine chord voice for the M-VAVE FM-1, made with foma.
  *
  * MONO: one key plays a chord of up to four notes. POLY (the last "chord"): four voices, a key each, each with
- * its own envelope and filter. Five engines, a resonant filter, an ADSR, an LFO, a modulation matrix, glide,
+ * its own envelope and filter. Eight engines, a resonant filter, an ADSR, an LFO, a modulation matrix, glide,
  * drive, an arpeggiator and a 16-step sequencer. Eight presets, kept in flash.
  *
  *   keys / MIDI in   MONO: the root note (last note wins; notes held = legato). POLY: a voice a note
- *   SELECT           the engine: WAVE SUPER VA FM ADD CHIP CHIPARP (CHIP: 8-bit, its chord as a 50 Hz arpeggio)
+ *   SELECT           the engine: WAVE SUPER VA FM ADD CHIP CHIPARP (CHIP: 8-bit, its chord as a 50 Hz arpeggio) FORMANT (vowels)
  *   ALGORITHM        the chord (16 kinds), then POLY
  *   ARP              the arpeggiator on (and its page); on its page: off.  MODE RATE OCTAVE GATE
  *   SEQ              the sequencer's page: 16 steps.  TEMPO LENGTH GATE SYNC (INT / EXT: MIDI clock)
@@ -31,12 +31,13 @@
 
 /* ================================================================ data */
 
-enum { E_WAVE, E_SUPER, E_VA, E_FM, E_ADD, E_CHIP, E_CHIPARP, E_COUNT };
-static const char *const ENAME[E_COUNT] = {"WAVE", "SUPER", "VA", "FM", "ADD", "CHIP", "CHIPARP"};
+enum { E_WAVE, E_SUPER, E_VA, E_FM, E_ADD, E_CHIP, E_CHIPARP, E_FORMANT, E_COUNT }; /* saved by number: new ones go last */
+static const char *const ENAME[E_COUNT] = {"WAVE", "SUPER", "VA", "FM", "ADD", "CHIP", "CHIPARP", "FORMANT"};
 static const uint16_t ECOLOR[E_COUNT] = {RGB(90, 200, 255),  RGB(255, 110, 190), RGB(255, 170, 60), RGB(130, 255, 140),
-                                         RGB(190, 150, 255), RGB(230, 255, 90),  RGB(90, 255, 220)};
+                                         RGB(190, 150, 255), RGB(230, 255, 90),  RGB(90, 255, 220), RGB(255, 95, 80)};
 static const char *const ELABEL[E_COUNT][2] = {{"MORPH", "WARP"},   {"DETUNE", "MIX"}, {"PWM", "DETUNE"}, {"INDEX", "RATIO"},
-                                               {"BRIGHT", "ODD"},   {"WAVE", "COLOR"}, {"WAVE", "COLOR"}};
+                                               {"BRIGHT", "ODD"},   {"WAVE", "COLOR"}, {"WAVE", "COLOR"},
+                                               {"VOWEL", "SIZE"}};
 static int is_chip(int e) { return e == E_CHIP || e == E_CHIPARP; }
 
 /* ---- CHIP: an 8-bit chip voice in the manner of the C64's sound chip. TIMBRE picks the waveform; COLOR is the
@@ -134,40 +135,70 @@ typedef struct {
 #define R(s, d, n) {s, d, 64 + (n)}
 #define NONE R(S_OFF, D_TIMBRE, 0)
 #define NOFX {16, 96, 64, 50} /* OFF; what TYPE finds: 1/8., half way, a little less than half */
-static const patch_t FACTORY[8] = {
+static const patch_t FACTORY[8] = { /* one an engine, in SELECT's order, each like its icon */
     /*  engine  chord   HOME{A,B,cut,res}   ENV{a,d,s,r}       LFO{rate,depth,tgt,env>f}  GLO{inv,width,glide,drive}
      *  LFO2{shape,keysync,phase,fade}: shapes SINE 9 TRI 27 SAW+ 45 SAW- 64 SQUARE 82 S&H 100 SMOOTH 118;
      *  keysync FREE 16, KEY 100 */
-    /* 1 morphing minor 7th: the envelope sweeps the wavetable, the mod wheel adds more */
-    {E_WAVE, 9, {{40, 0, 96, 30}, {20, 70, 90, 70}, {50, 30, 16, 20}, {16, 80, 0, 20}, {27, 16, 0, 0}},
-     {R(S_ENV, D_TIMBRE, 40), R(S_MODWH, D_TIMBRE, 30), R(S_KEY, D_CUTOFF, 16), NONE}, {80, 20, 70, 34}}, /* REVERB: a room round the pad */
-    /* 2 supersaw major: the mod wheel opens the detune, velocity the filter */
-    {E_SUPER, 4, {{70, 90, 110, 10}, {10, 60, 110, 60}, {60, 10, 112, 0}, {16, 100, 10, 30}, {9, 100, 0, 70}},
-     {R(S_MODWH, D_TIMBRE, 40), R(S_VELO, D_CUTOFF, 20), NONE, NONE}, {48, 96, 50, 50}}, /* DELAY 1/8. */
-    /* 3 VA bass: velocity to the filter and the pulse width */
-    {E_VA, 0, {{20, 30, 50, 70}, {0, 50, 40, 30}, {70, 0, 80, 90}, {16, 0, 20, 60}, {27, 16, 0, 0}},
-     {R(S_VELO, D_CUTOFF, 30), R(S_ENV, D_TIMBRE, 24), NONE, NONE}, {48, 57, 30, 24}}, /* DELAY 1/16., low in the mix: the bass stays tight */
-    /* 4 FM bell: RATIO 2, the index falls with the envelope (from ~1.8 to ~1), velocity makes it brighter, high notes
-     * are darker */
-    {E_FM, 8, {{20, 37, 127, 0}, {0, 90, 30, 90}, {60, 3, 16, 0}, {48, 90, 0, 10}, {9, 16, 0, 0}},
+    /* 1 the sea: a slow swell, the LFO rolls the wavetable and the filter together */
+    {E_WAVE, 9, {{40, 0, 90, 20}, {30, 70, 100, 80}, {38, 30, 16, 10}, {16, 90, 0, 10}, {9, 16, 0, 0}},
+     {R(S_ENV, D_TIMBRE, 40), R(S_MODWH, D_TIMBRE, 30), R(S_LFO, D_CUTOFF, 20), NONE}, {80, 20, 90, 45}}, /* REVERB */
+    /* 2 the star: a bright chord that twinkles off, the mod wheel opens the detune */
+    {E_SUPER, 12, {{55, 90, 118, 10}, {0, 72, 50, 70}, {80, 10, 112, 20}, {16, 110, 0, 10}, {9, 100, 0, 60}},
+     {R(S_MODWH, D_TIMBRE, 40), R(S_VELO, D_CUTOFF, 20), NONE, NONE}, {112, 100, 90, 55}}, /* SHIMMER */
+    /* 3 the little synth: a round, bouncing pluck in octaves; velocity opens it */
+    {E_VA, 1, {{25, 28, 44, 50}, {0, 50, 32, 28}, {70, 0, 80, 100}, {16, 40, 0, 30}, {27, 16, 0, 0}},
+     {R(S_VELO, D_CUTOFF, 24), R(S_ENV, D_TIMBRE, 24), NONE, NONE}, {48, 70, 40, 30}}, /* DELAY 1/8 */
+    /* 4 the bell: struck once, the index falls as it rings away, high notes are darker */
+    {E_FM, 8, {{20, 37, 127, 0}, {0, 98, 0, 98}, {60, 3, 16, 0}, {48, 90, 0, 10}, {9, 16, 0, 0}},
      {R(S_ENV, D_TIMBRE, 14), R(S_VELO, D_TIMBRE, 8), R(S_KEY, D_TIMBRE, -20), NONE}, {112, 60, 90, 55}}, /* SHIMMER */
-    /* 5 additive organ: the mod wheel takes the even harmonics out, after-touch adds brightness */
-    {E_ADD, 3, {{60, 0, 127, 0}, {5, 60, 120, 40}, {84, 15, 112, 0}, {16, 60, 0, 25}, {9, 16, 0, 50}},
-     {R(S_MODWH, D_COLOR, 63), R(S_AFTER, D_TIMBRE, 30), NONE, NONE}, {80, 10, 100, 50}}, /* REVERB: a church */
-    /* 6 warp lead: the envelope sweeps the warp, S&H steps the filter */
-    {E_WAVE, 0, {{80, 60, 100, 50}, {0, 60, 100, 30}, {70, 60, 48, 30}, {16, 40, 40, 40}, {100, 100, 0, 0}},
-     {R(S_ENV, D_COLOR, 40), R(S_SH, D_CUTOFF, 24), R(S_AFTER, D_PITCH, 5), NONE}, {48, 108, 60, 45}}, /* DELAY 1/4 */
-    /* 7 chip arpeggio: a major chord played the old way, a note each 1/50 s; the LFO sweeps the pulse width,
-     * the mod wheel narrows it further */
+    /* 5 the stack: harmonics pile up one on another as the note is held; the mod wheel takes the even ones out */
+    {E_ADD, 3, {{8, 0, 127, 0}, {78, 60, 127, 45}, {84, 10, 112, 0}, {16, 60, 0, 25}, {9, 16, 0, 50}},
+     {R(S_ENV, D_TIMBRE, 46), R(S_MODWH, D_COLOR, 63), R(S_AFTER, D_TIMBRE, 20), NONE}, {80, 10, 90, 45}}, /* REVERB */
+    /* 6 the robot: short square steps, each with a little hop in its pitch */
+    {E_CHIP, 0, {{40, 20, 127, 0}, {0, 64, 0, 24}, {70, 0, 48, 0}, {16, 0, 0, 30}, {27, 16, 0, 0}},
+     {R(S_ENV, D_PITCH, 6), R(S_MODWH, D_COLOR, 50), NONE, NONE}, {48, 57, 40, 28}}, /* DELAY 1/16. */
+    /* 7 the stairs: a major chord up its steps, a note each 1/50 s; the LFO sweeps the pulse width */
     {E_CHIPARP, 4, {{40, 30, 127, 0}, {0, 60, 90, 30}, {60, 40, 48, 0}, {16, 50, 0, 20}, {27, 16, 0, 0}},
      {R(S_MODWH, D_COLOR, 40), NONE, NONE, NONE}, {48, 70, 55, 38}}, /* DELAY 1/8 */
-    /* 8 sus2 pad: the LFO moves the stereo width, S&H the detune */
-    {E_VA, 6, {{90, 40, 70, 40}, {80, 90, 100, 100}, {30, 40, 16, 30}, {16, 110, 0, 20}, {118, 16, 0, 0}},
-     {R(S_LFO, D_WIDTH, -40), R(S_SH, D_COLOR, 30), R(S_ENV, D_CUTOFF, 12), NONE}, {112, 90, 110, 58}}, /* SHIMMER, long */
+    /* 8 the talker: a syllable each cycle of the LFO, the mouth opening as it gets louder, from another vowel
+     * each time (S&H, which changes where it is quietest); the mod wheel makes it talk faster */
+    {E_FORMANT, 0, {{44, 60, 127, 0}, {4, 60, 120, 45}, {80, 18, 112, 0}, {16, 0, 10, 10}, {27, 100, 0, 0}},
+     {R(S_LFO, D_AMP, 46), R(S_LFO, D_TIMBRE, -24), R(S_SH, D_TIMBRE, 26), R(S_MODWH, D_LFORATE, 20)}, {80, 20, 60, 22}}, /* REVERB */
 };
-/* preset 4 up to 1.1: one saved like this is still the factory's, and becomes the new one */
-static const patch_t FM_V5 = {E_FM, 8, {{60, 70, 127, 0}, {0, 90, 30, 90}, {80, 20, 16, 0}, {48, 90, 0, 10}, {9, 16, 0, 0}},
-                              {R(S_ENV, D_TIMBRE, 48), R(S_VELO, D_TIMBRE, 20), R(S_KEY, D_TIMBRE, -16), NONE}, NOFX};
+/* 1.2's: a preset still like one of these is nobody's own, and becomes the new one */
+static const patch_t FACTORY_12[8] = {
+    {E_WAVE, 9, {{40, 0, 96, 30}, {20, 70, 90, 70}, {50, 30, 16, 20}, {16, 80, 0, 20}, {27, 16, 0, 0}},
+     {R(S_ENV, D_TIMBRE, 40), R(S_MODWH, D_TIMBRE, 30), R(S_KEY, D_CUTOFF, 16), NONE}, {80, 20, 70, 34}},
+    {E_SUPER, 4, {{70, 90, 110, 10}, {10, 60, 110, 60}, {60, 10, 112, 0}, {16, 100, 10, 30}, {9, 100, 0, 70}},
+     {R(S_MODWH, D_TIMBRE, 40), R(S_VELO, D_CUTOFF, 20), NONE, NONE}, {48, 96, 50, 50}},
+    {E_VA, 0, {{20, 30, 50, 70}, {0, 50, 40, 30}, {70, 0, 80, 90}, {16, 0, 20, 60}, {27, 16, 0, 0}},
+     {R(S_VELO, D_CUTOFF, 30), R(S_ENV, D_TIMBRE, 24), NONE, NONE}, {48, 57, 30, 24}},
+    {E_FM, 8, {{20, 37, 127, 0}, {0, 90, 30, 90}, {60, 3, 16, 0}, {48, 90, 0, 10}, {9, 16, 0, 0}},
+     {R(S_ENV, D_TIMBRE, 14), R(S_VELO, D_TIMBRE, 8), R(S_KEY, D_TIMBRE, -20), NONE}, {112, 60, 90, 55}},
+    {E_ADD, 3, {{60, 0, 127, 0}, {5, 60, 120, 40}, {84, 15, 112, 0}, {16, 60, 0, 25}, {9, 16, 0, 50}},
+     {R(S_MODWH, D_COLOR, 63), R(S_AFTER, D_TIMBRE, 30), NONE, NONE}, {80, 10, 100, 50}},
+    {E_WAVE, 0, {{80, 60, 100, 50}, {0, 60, 100, 30}, {70, 60, 48, 30}, {16, 40, 40, 40}, {100, 100, 0, 0}},
+     {R(S_ENV, D_COLOR, 40), R(S_SH, D_CUTOFF, 24), R(S_AFTER, D_PITCH, 5), NONE}, {48, 108, 60, 45}},
+    {E_CHIPARP, 4, {{40, 30, 127, 0}, {0, 60, 90, 30}, {60, 40, 48, 0}, {16, 50, 0, 20}, {27, 16, 0, 0}},
+     {R(S_MODWH, D_COLOR, 40), NONE, NONE, NONE}, {48, 70, 55, 38}},
+    {E_VA, 6, {{90, 40, 70, 40}, {80, 90, 100, 100}, {30, 40, 16, 30}, {16, 110, 0, 20}, {118, 16, 0, 0}},
+     {R(S_LFO, D_WIDTH, -40), R(S_SH, D_COLOR, 30), R(S_ENV, D_CUTOFF, 12), NONE}, {112, 90, 110, 58}},
+};
+/* and the ones that were in a preset's place before those, or for a while after */
+static const struct {
+  uint8_t slot;
+  patch_t p;
+} FACTORY_WAS[3] = {
+    /* 4, up to 1.1 */
+    {3, {E_FM, 8, {{60, 70, 127, 0}, {0, 90, 30, 90}, {80, 20, 16, 0}, {48, 90, 0, 10}, {9, 16, 0, 0}},
+         {R(S_ENV, D_TIMBRE, 48), R(S_VELO, D_TIMBRE, 20), R(S_KEY, D_TIMBRE, -16), NONE}, NOFX}},
+    /* 7, in the first saves ("PRI4") */
+    {6, {E_SUPER, 2, {{40, 64, 90, 40}, {0, 40, 100, 40}, {90, 8, 112, 40}, {16, 70, 30, 50}, {27, 16, 0, 0}},
+         {R(S_RAND, D_COLOR, 20), R(S_MODWH, D_LFORATE, 30), NONE, NONE}, NOFX}},
+    /* 8, in a trial build of 1.3 */
+    {7, {E_FORMANT, 4, {{127, 68, 127, 0}, {48, 60, 120, 60}, {89, 5, 112, 0}, {16, 90, 25, 0}, {9, 100, 0, 75}},
+         {R(S_ENV, D_TIMBRE, -63), R(S_MODWH, D_TIMBRE, 60), NONE, NONE}, {80, 20, 90, 45}}},
+};
 #undef R
 #undef NONE
 
@@ -371,7 +402,16 @@ typedef struct { /* what the engines need, worked out once a block from the knob
   uint8_t cshift;  /* CHIP: bits dropped from 12 (the crush) */
   uint8_t chold;   /* CHIP: each value held this many samples (the crush's lower rate) */
   uint16_t cpw;    /* CHIP: the pulse width, 0..4095 */
+  uint32_t finc[3]; /* FORMANT: each formant's frequency as a phase step */
+  int32_t fa[3];    /* FORMANT: and its level, Q8 */
 } coef_t;
+
+/* ---- FORMANT: a voice's vowels, A E I O U: three formants (Hz) and their levels (Q8). Each period of the note
+ * starts three sines at the formants' frequencies under a window that falls to nothing: the formants stay where
+ * they are whatever the note, as a voice's do. VOWEL goes from one vowel to the next, SIZE moves all three */
+#define HZ_INC 97392u /* 1 Hz as a phase step (2^32 / 44100) */
+static const uint16_t VOWEL_HZ[5][3] = {{730, 1090, 2440}, {530, 1840, 2480}, {270, 2290, 3010}, {570, 840, 2410}, {300, 870, 2240}};
+static const uint8_t VOWEL_LV[5][3] = {{150, 110, 50}, {170, 90, 55}, {210, 75, 55}, {180, 110, 22}, {215, 85, 14}};
 
 static void make_coef(coef_t *k, int eng, int a, int b, int width) {
   k->eng = (uint8_t)eng;
@@ -408,6 +448,16 @@ static void make_coef(coef_t *k, int eng, int a, int b, int width) {
       k->ratio = (uint16_t)(256 + ((m == C_RING || m == C_SYNC) ? b * 6 : 0)); /* the partner: 1x .. ~4x, Q8 */
       break;
     }
+    case E_FORMANT: {
+      int pos = a * 4 * 256 / 127, i = pos >> 8 > 3 ? 3 : pos >> 8, m = pos - i * 256; /* Q8 over the 5 vowels */
+      int size = b <= 64 ? 181 + b * 75 / 64 : 256 + (b - 64) * 144 / 63;              /* 0.71x .. 1x .. 1.56x, Q8 */
+      for (int j = 0; j < 3; j++) {
+        uint32_t hz = (uint32_t)(VOWEL_HZ[i][j] * (256 - m) + VOWEL_HZ[i + 1][j] * m) >> 8;
+        k->finc[j] = (hz * (uint32_t)size >> 8) * HZ_INC;
+        k->fa[j] = (VOWEL_LV[i][j] * (256 - m) + VOWEL_LV[i + 1][j] * m) >> 8;
+      }
+      break;
+    }
     default:
       k->addt = ADDT[add_front];
       break;
@@ -422,6 +472,21 @@ static void prep_osc(osc_t *o, const coef_t *k, uint32_t inc) {
     }
   } else if (k->eng == E_VA) {
     o->inc2 = inc + (uint32_t)(((uint64_t)inc * (uint32_t)k->vadet) >> 20);
+  } else if (k->eng == E_FORMANT) {
+    /* sinc[0..2]: each formant over the note, Q12, never under the note; ph[1..3]: the ones this period uses.
+     * inc2: below 80 Hz the window falls faster than the period, Q8. fb: the grains' mean, taken off */
+    uint32_t div = (inc >> 12) + 1;
+    int32_t mean = 0;
+    o->inc2 = inc < 80 * HZ_INC ? 80 * HZ_INC / ((inc >> 8) + 1) : 256;
+    for (int j = 0; j < 3; j++) {
+      uint32_t r = k->finc[j] / div;
+      o->sinc[j] = r < 4096 ? 4096 : r;
+      mean += k->fa[j] * (int32_t)(21360000u / o->sinc[j]) >> 8; /* 32768 * 4096 / 2 pi */
+    }
+    o->fb = mean * 256 / (int32_t)o->inc2;
+    if (!o->ph[1]) {
+      o->ph[1] = o->sinc[0], o->ph[2] = o->sinc[1], o->ph[3] = o->sinc[2];
+    }
   } else if (k->eng == E_FM || is_chip(k->eng)) {
     o->inc2 = (uint32_t)(((uint64_t)inc * k->ratio) >> 8);
   }
@@ -512,6 +577,25 @@ static inline int32_t blep(uint32_t t, uint32_t dt) {
 }
 static inline int32_t saw(uint32_t ph, uint32_t inc) { return ((int32_t)(ph >> 16) - 32768) - blep(ph, inc); }
 
+/* FORMANT: one sample. A new period takes the formants of now: the vowel moves without a click */
+static inline int32_t formant(osc_t *o, const coef_t *k) {
+  uint32_t was = o->ph[0], ph = (o->ph[0] += o->inc);
+  if (ph < was) {
+    o->ph[1] = o->sinc[0], o->ph[2] = o->sinc[1], o->ph[3] = o->sinc[2];
+  }
+  uint32_t p = (ph >> 17) * o->inc2 >> 8;
+  int32_t v = 0;
+  if (p < 32768u) {
+    int32_t w = (int32_t)(32768u - p);
+    w = w * (w >> 1) >> 14;
+    for (int j = 0; j < 3; j++) {
+      v += sine((uint32_t)(((uint64_t)ph * o->ph[1 + j]) >> 12)) * k->fa[j] >> 8;
+    }
+    v = (int32_t)(((int64_t)v * w) >> 15);
+  }
+  return (v - o->fb) * 3 / 2;
+}
+
 /* one sample of one note: mono part returned, stereo difference in *d */
 static inline int32_t render(osc_t *o, const coef_t *k, int32_t *d) {
   *d = 0;
@@ -547,6 +631,8 @@ static inline int32_t render(osc_t *o, const coef_t *k, int32_t *d) {
     case E_CHIP:
     case E_CHIPARP:
       return chip(o, k);
+    case E_FORMANT:
+      return formant(o, k);
     default:
       return wt_read(k->addt, o->ph[0] += o->inc);
   }
@@ -1575,6 +1661,7 @@ static void draw_header(void) {
 /* one engine's cycle at TIMBRE a and COLOR b (the knobs with the LFO and the matrix on them), without the
  * filter; under it two bars, TIMBRE and COLOR: the knob's place (a tick) and how far the modulation has moved it */
 static int scope_a = -1, scope_b = -1; /* what the scope shows */
+static uint8_t want_scope, want_all;   /* loop(): the middle, or everything, to be drawn again */
 
 static void mod_bar(int x, int base, int now, uint16_t col) { /* 104 px for 0..127 */
   int b = x + base * 104 / 127, v = x + now * 104 / 127;
@@ -1598,6 +1685,9 @@ static void draw_scope_ab(int a, int b) {
     o.ph[i] = 0;
   }
   o.fb = 0;
+  for (int j = 0; j < 3 && k.eng == E_FORMANT; j++) {
+    k.finc[j] *= 3; /* the scope's cycle is 400 Hz: the formants as they sit on a 130 Hz note */
+  }
   prep_osc(&o, &k, 0xFFFFFFFFu / 110u); /* two cycles over 220 px */
   for (int x = 0; x < 220; x++) {
     int32_t s = render(&o, &k, &d);
@@ -1615,7 +1705,163 @@ static void draw_scope_ab(int a, int b) {
   scope_a = a, scope_b = b;
 }
 
-static void draw_scope(void) { draw_scope_ab(eff_a, eff_b); }
+/* ---- the engines' icons: 16 x 16 dots of 4 x 4 px, 2 bits each (0 the background, else ICON_COL), the leftmost in the
+ * top bits. HOME, GLO and ARP show the engine's while nothing sounds, moving a little; the scope takes its place while
+ * a note sounds and while TIMBRE or COLOR turns.
+ * Each row is two 16-bit halves: as one 32-bit number a row can look like a register address, which the build refuses */
+static const uint16_t ICON[25][16][2] = {
+    { /* WAVE */
+     {0x0005, 0x5400}, {0x005f, 0xf540}, {0x0170, 0x0d50}, {0x05c0, 0x00d0}, {0x0500, 0x0170}, {0x1500, 0x00c0}, {0x1540, 0x0000}, {0x5550, 0x0000},
+     {0x5145, 0x0000}, {0x5145, 0x4004}, {0x5555, 0x5455}, {0x5415, 0x5555}, {0x6565, 0x6565}, {0xa9a9, 0xa9a9}, {0xaaaa, 0xaaaa}, {0xaaaa, 0xaaaa}},
+    { /* WAVE */
+     {0x0005, 0x5400}, {0x005f, 0xf540}, {0x0170, 0x0d50}, {0x05c0, 0x00d0}, {0x0500, 0x0170}, {0x1500, 0x00c0}, {0x1540, 0x0000}, {0x5550, 0x0000},
+     {0x5145, 0x0000}, {0x5145, 0x4004}, {0x5555, 0x5455}, {0x5415, 0x5555}, {0x5656, 0x5656}, {0x9a9a, 0x9a9a}, {0xaaaa, 0xaaaa}, {0xaaaa, 0xaaaa}},
+    { /* SUPER */
+     {0x0003, 0xc000}, {0x0001, 0x8000}, {0x000d, 0x6000}, {0x0005, 0x6000}, {0x0035, 0x5800}, {0xf555, 0x5556}, {0x3551, 0x4558}, {0x0551, 0x4560},
+     {0x0151, 0x4580}, {0x0155, 0x5580}, {0x0150, 0x0580}, {0x0554, 0x1560}, {0x0555, 0x5560}, {0x1558, 0x2558}, {0x1580, 0x0258}, {0x2800, 0x0028}},
+    { /* SUPER */
+     {0x0000, 0x0000}, {0x0003, 0xc000}, {0x0001, 0x8000}, {0x000d, 0x6000}, {0x0005, 0x6000}, {0xf555, 0x5556}, {0x3551, 0x4558}, {0x0551, 0x4560},
+     {0x0151, 0x4580}, {0x0155, 0x5580}, {0x0150, 0x0580}, {0x0554, 0x1560}, {0x0555, 0x5560}, {0x1558, 0x2558}, {0x1580, 0x0258}, {0x2800, 0x0028}},
+    { /* VA */
+     {0x0000, 0x0000}, {0x1555, 0x5554}, {0x7d55, 0x5556}, {0x5555, 0x5556}, {0x7545, 0x515e}, {0x5545, 0x5156}, {0x7555, 0x555e}, {0x5545, 0x5156},
+     {0x5550, 0x0556}, {0xaaaa, 0xaaaa}, {0xb33c, 0xccf2}, {0xb33c, 0xccf2}, {0xbfff, 0xfffe}, {0xbfff, 0xfffe}, {0xaaaa, 0xaaaa}, {0x2800, 0x0028}},
+    { /* VA */
+     {0x0000, 0x0000}, {0x0000, 0x0000}, {0x1555, 0x5554}, {0x7d55, 0x5556}, {0x7545, 0x515e}, {0x5545, 0x5156}, {0x7555, 0x555e}, {0x5545, 0x5156},
+     {0x5550, 0x0556}, {0xaaaa, 0xaaaa}, {0xb33c, 0xccf2}, {0xb33c, 0xccf2}, {0xbfff, 0xfffe}, {0xbfff, 0xfffe}, {0xaaaa, 0xaaaa}, {0x2800, 0x0028}},
+    { /* FM */
+     {0x0003, 0xc000}, {0x000c, 0x3000}, {0x0005, 0x5000}, {0x0055, 0x5600}, {0x01d5, 0x5580}, {0x01d5, 0x5580}, {0x0751, 0x4560}, {0x0751, 0x4560},
+     {0x0551, 0x4560}, {0x0555, 0x5560}, {0x0550, 0x0560}, {0x1554, 0x1558}, {0x5555, 0x5556}, {0xaaaa, 0xaaaa}, {0x0000, 0xff00}, {0x0000, 0x3c00}},
+    { /* FM */
+     {0x0003, 0xc000}, {0x000c, 0x3000}, {0x0005, 0x5000}, {0x0055, 0x5600}, {0x01d5, 0x5580}, {0x01d5, 0x5580}, {0x0751, 0x4560}, {0x0751, 0x4560},
+     {0x0551, 0x4560}, {0x0555, 0x5560}, {0x0550, 0x0560}, {0x1554, 0x1558}, {0x5555, 0x5556}, {0xaaaa, 0xaaaa}, {0x00ff, 0x0000}, {0x003c, 0x0000}},
+    { /* ADD */
+     {0x000f, 0xf000}, {0x003f, 0xf400}, {0x003f, 0xf400}, {0x0005, 0x5000}, {0x0055, 0x5500}, {0x01f5, 0x5580}, {0x01d5, 0x5580}, {0x0155, 0x5580},
+     {0x00aa, 0xaa00}, {0x0555, 0x5550}, {0x1f45, 0x5158}, {0x1d45, 0x5158}, {0x1545, 0x5158}, {0x1550, 0x0558}, {0x0555, 0x5560}, {0x02aa, 0xaa80}},
+    { /* ADD */
+     {0x0000, 0x0000}, {0x000f, 0xf000}, {0x003f, 0xf400}, {0x003f, 0xf400}, {0x0005, 0x5000}, {0x0055, 0x5500}, {0x01f5, 0x5580}, {0x01d5, 0x5580},
+     {0x00aa, 0xaa00}, {0x0555, 0x5550}, {0x1f45, 0x5158}, {0x1d45, 0x5158}, {0x1545, 0x5158}, {0x1550, 0x0558}, {0x0555, 0x5560}, {0x02aa, 0xaa80}},
+    { /* CHIP */
+     {0x0000, 0x0000}, {0x0555, 0x5550}, {0x07d5, 0x5560}, {0xf755, 0x556f}, {0x0555, 0x5560}, {0x0541, 0x4160}, {0xf541, 0x416f}, {0x0541, 0x4160},
+     {0x0555, 0x5560}, {0xf515, 0x546f}, {0x0540, 0x0160}, {0x0555, 0x5560}, {0x0aaa, 0xaaa0}, {0x00f0, 0x0f00}, {0x00f0, 0x0f00}, {0x03f0, 0x0fc0}},
+    { /* CHIP */
+     {0x0000, 0x0000}, {0x0555, 0x5550}, {0x07d5, 0x5560}, {0xf755, 0x556f}, {0x0555, 0x5560}, {0x0541, 0x4160}, {0xf541, 0x416f}, {0x0541, 0x4160},
+     {0x0555, 0x5560}, {0xf515, 0x546f}, {0x0540, 0x0160}, {0x0555, 0x5560}, {0x0aaa, 0xaaa0}, {0x00f0, 0x0f00}, {0x00f0, 0x0fc0}, {0x03f0, 0x0000}},
+    { /* CHIPARP */
+     {0x0000, 0x0000}, {0x0000, 0x0000}, {0x0000, 0x0000}, {0x0000, 0x0000}, {0x0000, 0x0000}, {0x0000, 0x0000}, {0x1554, 0x0000}, {0xd147, 0x0000},
+     {0x1144, 0x0000}, {0xd557, 0x0000}, {0x1414, 0x0555}, {0x1554, 0x0aaa}, {0x0c35, 0x5aaa}, {0x0c3a, 0xaaaa}, {0xffea, 0xaaaa}, {0xaaaa, 0xaaaa}},
+    { /* CHIPARP */
+     {0x0000, 0x0000}, {0x0000, 0x0000}, {0x0000, 0x0000}, {0x0000, 0x0000}, {0x0015, 0x5400}, {0x00d1, 0x4700}, {0x0011, 0x4400}, {0x00d5, 0x5700},
+     {0x0014, 0x1400}, {0x0015, 0x5400}, {0x000c, 0x3555}, {0x000c, 0x3aaa}, {0x003f, 0xfaaa}, {0x002a, 0xaaaa}, {0x556a, 0xaaaa}, {0xaaaa, 0xaaaa}},
+    { /* CHIPARP */
+     {0x0000, 0x0000}, {0x0000, 0x0000}, {0x0000, 0x1554}, {0x0000, 0xd147}, {0x0000, 0x1144}, {0x0000, 0xd557}, {0x0000, 0x1414}, {0x0000, 0x1554},
+     {0x0000, 0x0c30}, {0x0000, 0x0c30}, {0x0000, 0x0ffd}, {0x0000, 0x0aaa}, {0x0015, 0x5aaa}, {0x002a, 0xaaaa}, {0x556a, 0xaaaa}, {0xaaaa, 0xaaaa}},
+    { /* FORMANT A */
+     {0x0001, 0xc000}, {0x0005, 0x0000}, {0x0055, 0x5500}, {0x05f5, 0x5550}, {0x1755, 0x5558}, {0x1545, 0x5158}, {0x5545, 0x5156}, {0x5545, 0x5156},
+     {0x7d55, 0x557e}, {0x5540, 0x0156}, {0x5540, 0x0156}, {0x554a, 0xa156}, {0x1552, 0x8558}, {0x1555, 0x5558}, {0x0555, 0x55a0}, {0x00aa, 0xaa00}},
+    { /* FORMANT A */
+     {0x0000, 0x0000}, {0x0001, 0xc000}, {0x0005, 0x0000}, {0x0055, 0x5500}, {0x05f5, 0x5550}, {0x1755, 0x5558}, {0x1545, 0x5158}, {0x5545, 0x5156},
+     {0x5545, 0x5156}, {0x7d55, 0x557e}, {0x5540, 0x0156}, {0x5540, 0x0156}, {0x554a, 0xa156}, {0x1552, 0x8558}, {0x0555, 0x55a0}, {0x00aa, 0xaa00}},
+    { /* FORMANT E */
+     {0x0001, 0xc000}, {0x0005, 0x0000}, {0x0055, 0x5500}, {0x05f5, 0x5550}, {0x1755, 0x5558}, {0x1545, 0x5158}, {0x5545, 0x5156}, {0x5545, 0x5156},
+     {0x7d55, 0x557e}, {0x5555, 0x5556}, {0x5540, 0x0156}, {0x5552, 0x8556}, {0x1555, 0x5558}, {0x1555, 0x5558}, {0x0555, 0x55a0}, {0x00aa, 0xaa00}},
+    { /* FORMANT E */
+     {0x0000, 0x0000}, {0x0001, 0xc000}, {0x0005, 0x0000}, {0x0055, 0x5500}, {0x05f5, 0x5550}, {0x1755, 0x5558}, {0x1545, 0x5158}, {0x5545, 0x5156},
+     {0x5545, 0x5156}, {0x7d55, 0x557e}, {0x5555, 0x5556}, {0x5540, 0x0156}, {0x5552, 0x8556}, {0x1555, 0x5558}, {0x0555, 0x55a0}, {0x00aa, 0xaa00}},
+    { /* FORMANT I */
+     {0x0001, 0xc000}, {0x0005, 0x0000}, {0x0055, 0x5500}, {0x05f5, 0x5550}, {0x1755, 0x5558}, {0x1545, 0x5158}, {0x5545, 0x5156}, {0x5545, 0x5156},
+     {0x7d55, 0x557e}, {0x5555, 0x5556}, {0x5540, 0x0156}, {0x5555, 0x5556}, {0x1555, 0x5558}, {0x1555, 0x5558}, {0x0555, 0x55a0}, {0x00aa, 0xaa00}},
+    { /* FORMANT I */
+     {0x0000, 0x0000}, {0x0001, 0xc000}, {0x0005, 0x0000}, {0x0055, 0x5500}, {0x05f5, 0x5550}, {0x1755, 0x5558}, {0x1545, 0x5158}, {0x5545, 0x5156},
+     {0x5545, 0x5156}, {0x7d55, 0x557e}, {0x5555, 0x5556}, {0x5540, 0x0156}, {0x5555, 0x5556}, {0x1555, 0x5558}, {0x0555, 0x55a0}, {0x00aa, 0xaa00}},
+    { /* FORMANT O */
+     {0x0001, 0xc000}, {0x0005, 0x0000}, {0x0055, 0x5500}, {0x05f5, 0x5550}, {0x1755, 0x5558}, {0x1545, 0x5158}, {0x5545, 0x5156}, {0x5545, 0x5156},
+     {0x7d55, 0x557e}, {0x5554, 0x1556}, {0x5550, 0x0556}, {0x5552, 0x8556}, {0x1554, 0x1558}, {0x1555, 0x5558}, {0x0555, 0x55a0}, {0x00aa, 0xaa00}},
+    { /* FORMANT O */
+     {0x0000, 0x0000}, {0x0001, 0xc000}, {0x0005, 0x0000}, {0x0055, 0x5500}, {0x05f5, 0x5550}, {0x1755, 0x5558}, {0x1545, 0x5158}, {0x5545, 0x5156},
+     {0x5545, 0x5156}, {0x7d55, 0x557e}, {0x5554, 0x1556}, {0x5550, 0x0556}, {0x5552, 0x8556}, {0x1554, 0x1558}, {0x0555, 0x55a0}, {0x00aa, 0xaa00}},
+    { /* FORMANT U */
+     {0x0001, 0xc000}, {0x0005, 0x0000}, {0x0055, 0x5500}, {0x05f5, 0x5550}, {0x1755, 0x5558}, {0x1545, 0x5158}, {0x5545, 0x5156}, {0x5545, 0x5156},
+     {0x7d55, 0x557e}, {0x5555, 0x5556}, {0x5554, 0x1556}, {0x5554, 0x1556}, {0x1555, 0x5558}, {0x1555, 0x5558}, {0x0555, 0x55a0}, {0x00aa, 0xaa00}},
+    { /* FORMANT U */
+     {0x0000, 0x0000}, {0x0001, 0xc000}, {0x0005, 0x0000}, {0x0055, 0x5500}, {0x05f5, 0x5550}, {0x1755, 0x5558}, {0x1545, 0x5158}, {0x5545, 0x5156},
+     {0x5545, 0x5156}, {0x7d55, 0x557e}, {0x5555, 0x5556}, {0x5554, 0x1556}, {0x5554, 0x1556}, {0x1555, 0x5558}, {0x0555, 0x55a0}, {0x00aa, 0xaa00}},
+};
+static const uint16_t ICON_COL[E_COUNT][3] = {
+    {RGB(60, 188, 252), RGB(0, 88, 248), RGB(252, 252, 252)}, /* WAVE */
+    {RGB(248, 120, 200), RGB(168, 0, 96), RGB(252, 252, 252)}, /* SUPER */
+    {RGB(252, 160, 68), RGB(172, 80, 0), RGB(252, 252, 252)}, /* VA */
+    {RGB(88, 216, 84), RGB(0, 120, 0), RGB(252, 252, 252)}, /* FM */
+    {RGB(152, 120, 248), RGB(88, 40, 200), RGB(216, 184, 248)}, /* ADD */
+    {RGB(248, 216, 40), RGB(172, 124, 0), RGB(252, 252, 252)}, /* CHIP */
+    {RGB(0, 232, 216), RGB(0, 112, 112), RGB(252, 252, 252)}, /* CHIPARP */
+    {RGB(248, 88, 60), RGB(168, 16, 0), RGB(252, 200, 176)}, /* FORMANT */
+};
+#define ICON_X 88
+#define ICON_Y 67
+#define ICON_REST_MS 700u  /* silent for this long: the icon again (the gaps between notes keep the scope) */
+#define ICON_KNOB_MS 1500u /* the scope stays this long after TIMBRE or COLOR turned */
+static uint8_t icon_on = 1, icon_heard, icon_knob; /* the icon shows; a note sounded, a knob turned, not long ago */
+static uint32_t icon_heard_at, icon_knob_at;
+static int icon_shown; /* the picture on the screen */
+
+static int icon_now(void) { /* the picture for now */
+  uint32_t t = millis();
+  if (patch.engine == E_CHIPARP) { /* up the steps and down again */
+    static const uint8_t WALK[4] = {0, 1, 2, 1};
+    return 12 + WALK[t / 220u & 3u];
+  }
+  int step = (int)(t / 400u & 1u);
+  return patch.engine == E_FORMANT ? 15 + (eff_a * 4 + 63) / 127 * 2 + step : patch.engine * 2 + step; /* the mouth: the vowel */
+}
+
+static uint32_t icon_row(int pic, int y) { return (uint32_t)ICON[pic][y][0] << 16 | ICON[pic][y][1]; }
+
+static void draw_icon_dots(int pic, int all) { /* the dots that change, or all of them */
+  for (int y = 0; y < 16; y++) {
+    uint32_t now = icon_row(pic, y), was = all ? 0 : icon_row(icon_shown, y);
+    for (int x = 0; x < 16 && now != was; x++) {
+      int s = 30 - 2 * x, c = (int)(now >> s & 3u);
+      if (c != (int)(was >> s & 3u)) {
+        rect(ICON_X + 4 * x, ICON_Y + 4 * y, 4, 4, c ? ICON_COL[patch.engine][c - 1] : BLACK);
+      }
+    }
+  }
+  icon_shown = pic;
+}
+
+static void draw_icon_bars(void) {
+  mod_bar(12, patch.p[PG_MAIN][0], eff_a, ECOLOR[patch.engine]);
+  mod_bar(124, patch.p[PG_MAIN][1], eff_b, ECOLOR[patch.engine]);
+  scope_a = eff_a, scope_b = eff_b;
+}
+
+static void draw_scope(void) {
+  if (!icon_on) {
+    draw_scope_ab(eff_a, eff_b);
+    return;
+  }
+  rect(0, 64, SCREEN_W, 82, BLACK);
+  frame(8, 64, 224, 82, GRID);
+  draw_icon_dots(icon_now(), 1);
+  draw_icon_bars();
+}
+
+static void icon_update(void) { /* loop(): the icon or the scope */
+  uint32_t t = millis();
+  if (!env_idle) {
+    icon_heard = 1, icon_heard_at = t;
+  } else if (icon_heard && t - icon_heard_at > ICON_REST_MS) {
+    icon_heard = 0;
+  }
+  if (icon_knob && t - icon_knob_at > ICON_KNOB_MS) {
+    icon_knob = 0;
+  }
+  int on = !icon_heard && !icon_knob;
+  if (on != icon_on) {
+    icon_on = (uint8_t)on;
+    want_scope |= page == PG_MAIN || page == PG_GLO || page == PG_ARP;
+  }
+}
 
 static void draw_tabs(void) {
   rect(0, 150, SCREEN_W, 22, BLACK);
@@ -2050,7 +2296,6 @@ static void draw_toast(void) {
   centered(96, toast_s, col, FONT_SMALL);
 }
 
-static uint8_t want_scope, want_all;
 
 /* ---- GLO's second page: the output level */
 #if LOAD_METER
@@ -2212,7 +2457,7 @@ static void draw_all(void) {
 }
 
 /* ================================================================ the start screen
- * A white beam falls into a crystal and splits into the seven engines' colours, each ending in its waveform.
+ * A white beam falls into a crystal and splits into the engines' colours, each ending in its character.
  * About two seconds; any key, button or knob goes straight to HOME (and the key plays). */
 
 #define SPL_BG RGB(8, 10, 24)
@@ -2358,71 +2603,36 @@ static void spl_gem(int lit) {
   }
 }
 
-static int spl_ray_x(int i) { return 22 + i * 196 / 6; }
+/* the characters' centres: round the crystal's lower half, from the left */
+static const uint8_t SPL_CX[E_COUNT] = {20, 24, 59, 99, 141, 181, 216, 220};
+static const uint8_t SPL_CY[E_COUNT] = {94, 134, 170, 186, 186, 170, 134, 94};
 
-/* ray i from under the crystal toward its waveform, the share f/64 of the way */
+/* ray i from under the crystal toward its character, the share f/64 of the way (it stops short of it) */
 static void spl_ray(int i, int f) {
-  int x0 = SPL_GX, y0 = SPL_GY + 18, x1 = spl_ray_x(i), y1 = 182;
+  int x0 = SPL_GX, y0 = SPL_GY, x1 = x0 + (SPL_CX[i] - x0) * 3 / 4, y1 = y0 + (SPL_CY[i] - y0) * 3 / 4;
   int xe = x0 + (x1 - x0) * f / 64, ye = y0 + (y1 - y0) * f / 64;
+  int side = i == 0 || i == E_COUNT - 1; /* these lie flat: the glow above and below */
   uint16_t c = ECOLOR[i], glow = spl_dim(c, 1, 3);
-  line(x0 - 1, y0, xe - 1, ye, glow);
-  line(x0 + 1, y0, xe + 1, ye, glow);
+  line(x0 - !side, y0 - side, xe - !side, ye - side, glow);
+  line(x0 + !side, y0 + side, xe + !side, ye + side, glow);
   line(x0, y0, xe, ye, c);
 }
 
-/* the engine's waveform: about two cycles, 24 x 14, centred on (cx, cy) */
-static int spl_wave_y(int e, int t) { /* t 0..40 over the glyph; -7..7 */
-  uint32_t ph = (uint32_t)t * (0xFFFFFFFFu / 20); /* two cycles */
-  int32_t y;
-  switch (e) {
-  case E_WAVE:
-    y = (sine(ph) * 7 + sine(ph * 3) * 3) / 10;
-    break;
-  case E_SUPER: {
-    int32_t s = 0;
-    static const uint16_t DET[3] = {1000, 1030, 970};
-    for (int d = 0; d < 3; d++) {
-      s += (int32_t)((((uint32_t)t * DET[d] / 20) % 1000) * 2) - 1000;
+/* engine e's character, 2 pixels a dot; step: its two pictures in turn (CHIPARP climbs its stairs) */
+static void spl_icon(int e, int step) {
+  static const uint8_t CLIMB[4] = {0, 1, 2, 1};
+  int pic = e == E_CHIPARP ? 12 + CLIMB[step & 3] : e == E_FORMANT ? 15 + (step & 1) * 6 : e * 2 + (step & 1); /* FORMANT: A, O */
+  for (int y = 0; y < 16; y++) {
+    uint32_t row = icon_row(pic, y);
+    for (int x = 0; x < 16; x++) {
+      int c = (int)(row >> (30 - 2 * x) & 3u);
+      rect(SPL_CX[e] - 16 + 2 * x, SPL_CY[e] - 16 + 2 * y, 2, 2, c ? ICON_COL[e][c - 1] : SPL_BG);
     }
-    y = s * 32767 / 3000;
-    break;
-  }
-  case E_VA:
-    y = (ph >> 24) < 90 ? 32767 : -32767;
-    break;
-  case E_FM:
-    y = sine(ph + (uint32_t)(sine(ph) * 29204)); /* index 1.4 */
-    break;
-  case E_ADD:
-    y = (sine(ph) + sine(ph * 2) / 2 + sine(ph * 3) / 3 + sine(ph * 5) / 5) * 6 / 10;
-    break;
-  case E_CHIP: { /* a triangle in steps */
-    int32_t tri = (int32_t)((ph >> 16) < 32768 ? (ph >> 16) : 65535 - (ph >> 16)) * 2 - 32767;
-    y = (tri / 10923) * 10922;
-    break;
-  }
-  default: {
-    static const int16_t ARP[4] = {32767, -9830, 16384, -32767};
-    y = ARP[(t * 4 / 20) & 3];
-    break;
-  }
-  }
-  return -(int)(y * 7 / 32767);
-}
-
-static void spl_wave(int e) {
-  int cx = spl_ray_x(e), cy = 196, px = 0, py = 0;
-  for (int t = 0; t <= 40; t++) {
-    int x = cx - 12 + t * 24 / 40, y = cy + spl_wave_y(e, t);
-    if (t) {
-      line(px, py, x, y, ECOLOR[e]);
-    }
-    px = x, py = y;
   }
 }
 
-/* the steps, by time (ms): letters 0..400, beam 400..550, crystal 450..700, rays 650..1300, waves 1200..1550,
- * maker 1600 */
+/* the steps, by time (ms): letters 0..400, beam 400..550, crystal 450..700, rays 650..1300, characters
+ * 1000..1350 (then they move), maker 1600 */
 static void splash_frame(void) {
   uint32_t t = millis() - splash_t0;
   if (!(splash_drawn & 1)) {
@@ -2430,7 +2640,7 @@ static void splash_frame(void) {
     splash_drawn |= 1;
   }
   static uint8_t letters, lit, rays[E_COUNT];
-  static uint8_t waves;
+  static uint8_t shown, moved;
   int n = t < 400 ? (int)(t / 80) + 1 : 5;
   if (n > letters) {
     spl_title(n);
@@ -2464,9 +2674,15 @@ static void splash_frame(void) {
   if (grew) {
     spl_gem(lit); /* the rays leave from under the crystal: it covers their starts */
   }
-  for (int i = waves; i < E_COUNT && t >= 1200u + i * 50u; i++) {
-    spl_wave(i);
-    waves = (uint8_t)(i + 1);
+  for (int i = shown; i < E_COUNT && t >= 1000u + i * 50u; i++) {
+    spl_icon(i, 0);
+    shown = (uint8_t)(i + 1);
+  }
+  if (t >= 1500 && (t - 1500) / 220 + 1 > moved) {
+    moved = (uint8_t)((t - 1500) / 220 + 1);
+    for (int i = 0; i < E_COUNT; i++) {
+      spl_icon(i, moved);
+    }
   }
   if (t >= 1600 && !(splash_drawn & 4)) {
     spl_maker();
@@ -2588,6 +2804,22 @@ static int same_patch(const patch_t *x, const patch_t *y) {
   return 1;
 }
 
+/* a stored preset against one that was shipped: as it was, or as it was carried over from before it had its
+ * LFO2 ("PRI4") or its effect ("PRI5") */
+static int as_shipped(const patch_t *x, const patch_t *ship) {
+  for (int v = 0; v < 4; v++) {
+    patch_t was = *ship;
+    for (int k = 0; k < 4; k++) {
+      was.p[PG_LFO2][k] = v & 1 ? LFO2_V4[k] : was.p[PG_LFO2][k];
+      was.fx[k] = v & 2 ? FX_INIT[k] : was.fx[k];
+    }
+    if (same_patch(x, &was)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 void setup(void) {
   fx_layout();
   for (int t = 0; t < WT_N; t++) {
@@ -2669,13 +2901,13 @@ void setup(void) {
     store.cur_pat = store_v5.cur_pat;
     loaded = 2;
   }
-  if (loaded) { /* a preset still as the factory made it, from before it had its effect: with it now */
+  if (loaded) { /* a preset still as an earlier version shipped it: the new one */
     for (int p = 0; p < 8; p++) {
-      patch_t was = FACTORY[p];
-      for (int k = 0; k < 4; k++) {
-        was.fx[k] = FX_INIT[k];
+      int old = as_shipped(&store.patches[p], &FACTORY_12[p]);
+      for (int i = 0; i < 3; i++) {
+        old |= FACTORY_WAS[i].slot == p && as_shipped(&store.patches[p], &FACTORY_WAS[i].p);
       }
-      if (same_patch(&store.patches[p], &was) || (p == 3 && same_patch(&store.patches[p], &FM_V5))) {
+      if (old) {
         store.patches[p] = FACTORY[p];
       }
     }
@@ -3016,6 +3248,9 @@ void loop(void) {
     if (page == PG_MAIN && k == 0 && is_chip(patch.engine)) {
       draw_knob(1); /* COLOR's name follows the wave */
     }
+    if (page == PG_MAIN && k < 2) {
+      icon_knob = 1, icon_knob_at = millis();
+    }
     if ((page == PG_MAIN && k < 2) || page == PG_ENV || page == PG_LFO || page == PG_LFO2) {
       want_scope = 1;
     }
@@ -3041,6 +3276,7 @@ void loop(void) {
     modified = 1;
     add_a = -1;
     want_all = 1;
+    icon_heard = icon_knob = 0; /* its icon, unless a note sounds */
   }
   if (dc) {
     patch.chord = (uint8_t)(((patch.chord + dc) % CHORD_COUNT + CHORD_COUNT) % CHORD_COUNT);
@@ -3229,6 +3465,7 @@ void loop(void) {
       draw_step(shown_pos);
     }
   }
+  icon_update();
   if (want_all) {
     want_all = want_scope = 0;
     draw_all();
@@ -3251,18 +3488,23 @@ void loop(void) {
     scope_at = millis(); /* the envelope's level, ~14 times a second while it moves */
     draw_env();
   } else if ((page == PG_MAIN || page == PG_GLO || page == PG_ARP) && !overlay() && millis() - scope_at > 70 &&
-             (want_scope || eff_a != scope_a || eff_b != scope_b)) {
+             (want_scope || eff_a != scope_a || eff_b != scope_b || (icon_on && icon_now() != icon_shown))) {
     /* the scope follows the modulation, ~14 times a second (a redraw takes ~25 ms to send) */
-    want_scope = 0;
     scope_at = millis();
-    draw_scope();
+    if (icon_on && !want_scope) { /* only what moved */
+      draw_icon_dots(icon_now(), 0);
+      draw_icon_bars();
+    } else {
+      want_scope = 0;
+      draw_scope();
+    }
   }
 
   /* lights: the page, the octave, ARP, PLAY on the beat, REC, SAVE while unsaved, the keys sounding */
   for (int t = 0; t < TABS; t++) {
     int p = TAB_PAGE[t];
-    led_button(PGBTN[p], p == page || (p == PG_LFO && page == PG_LFO2) || (p == PG_GLO && page == PG_OUT) ||
-                             (p == PG_ARP && (store.arp_on & ARP_ON)));
+    led_button(PGBTN[p], p == PG_ARP ? store.arp_on & ARP_ON /* on or off, also on its own page */
+                                     : p == page || (p == PG_LFO && page == PG_LFO2) || (p == PG_GLO && page == PG_OUT));
   }
   led_button(BTN_OCT_DOWN, store.octave < 0);
   led_button(BTN_OCT_UP, store.octave > 0);

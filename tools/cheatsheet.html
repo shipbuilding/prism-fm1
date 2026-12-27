@@ -6,7 +6,7 @@
 <title>PRISM cheat sheet</title>
 <style>
 @page { size: A4 landscape; margin: 0 }
-:root { --bg: #0d0f1c; --panel: #161a2c; --line: #2a3050; --ink: #e9ebf5; --dim: #9aa0bd; --wave: #5ac8ff; --super: #ff6ebe; --va: #ffaa3c; --fm: #82ff8c; --add: #be96ff; --chip: #e6ff5a; --arp: #5affdc }
+:root { --bg: #0d0f1c; --panel: #161a2c; --line: #2a3050; --ink: #e9ebf5; --dim: #9aa0bd; --wave: #5ac8ff; --super: #ff6ebe; --va: #ffaa3c; --fm: #82ff8c; --add: #be96ff; --chip: #e6ff5a; --arp: #5affdc; --formant: #ff5f50 }
 * { box-sizing: border-box; margin: 0; padding: 0 }
 html, body { width: 297mm; height: 210mm; background: var(--bg); color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact }
 body { font: 8.1pt/1.32 Inter, "Noto Sans CJK JP", sans-serif; padding: 7mm 8mm 6mm; display: flex; flex-direction: column; gap: 3.2mm }
@@ -43,7 +43,7 @@ footer span:last-child { margin-left: auto }
 <header>
   <h1>PRISM</h1>
   <div class="sub" id="sub"></div>
-  <div class="bar"><i style="background:var(--wave)"></i><i style="background:var(--super)"></i><i style="background:var(--va)"></i><i style="background:var(--fm)"></i><i style="background:var(--add)"></i><i style="background:var(--chip)"></i><i style="background:var(--arp)"></i></div>
+  <div class="bar"><i style="background:var(--wave)"></i><i style="background:var(--super)"></i><i style="background:var(--va)"></i><i style="background:var(--fm)"></i><i style="background:var(--add)"></i><i style="background:var(--chip)"></i><i style="background:var(--arp)"></i><i style="background:var(--formant)"></i></div>
 </header>
 <main id="main"></main>
 <footer><span id="f1"></span><span id="f2"></span><span>oasi instruments · github.com/shipbuilding/prism-fm1</span></footer>
@@ -55,13 +55,14 @@ const K = (s) => s.split('+').map((x) => `<kbd>${x}</kbd>`).join('+')
 const rows = (r) => `<table>${r.map(([a, b]) => `<tr><td class="k">${a}</td><td>${b}</td></tr>`).join('')}</table>`
 const sec = (h, body) => `<section><h2>${h}</h2>${body}</section>`
 const E = [
-  ['wave', 'WAVE', 'MORPH', 'WARP', T('8 waves morphing; WARP stretches the phase (sync-like)', '8種の波形をモーフィング。WARPは位相を引き伸ばす（シンク風）')],
+  ['wave', 'WAVE', 'MORPH', 'WARP', T('8 waves morphing; WARP: sync-like', '8波形のモーフ。WARPはシンク風')],
   ['super', 'SUPER', 'DETUNE', 'MIX', T('7 detuned saws; MIX: the side ones', '7本のノコギリ波。MIXはサイドの音量')],
   ['va', 'VA', 'PWM', 'DETUNE', T('saw + pulse, 2 oscillators', 'ノコギリ＋パルスの2オシレーター')],
   ['fm', 'FM', 'INDEX', 'RATIO', T('2-op FM, 12 ratios 0.5–8', '2オペレーターFM。比率0.5〜8の12段階')],
-  ['add', 'ADD', 'BRIGHT', 'ODD', T('16 harmonics; ODD: fewer even ones', '16倍音の加算。ODDで偶数倍音を削る')],
+  ['add', 'ADD', 'BRIGHT', 'ODD', T('16 harmonics; ODD: evens out', '16倍音の加算。ODDで偶数倍音を削る')],
   ['chip', 'CHIP', 'WAVE', 'COLOR', T('SID-style 8-bit: 8 waves, see below', 'SID風8bit。8種の波形（下記）')],
-  ['arp', 'CHIPARP', 'WAVE', 'COLOR', T('CHIP, the chord as a 50 Hz arpeggio', 'CHIPの和音を50Hzで切り替えるチップアルペジオ')]
+  ['arp', 'CHIPARP', 'WAVE', 'COLOR', T('CHIP, the chord as a 50 Hz arpeggio', 'CHIPの和音を50Hzで分散')],
+  ['formant', 'FORMANT', 'VOWEL', 'SIZE', T('vowels A E I O U; SIZE of the voice', '母音A E I O U。SIZEは声の大きさ')]
 ]
 const pages = [
   ['HOME', 'TIMBRE', 'COLOR', 'CUTOFF', 'RESO'],
@@ -90,7 +91,7 @@ const col1 =
     [K('SEL'), T('SHIFT (alone: nothing; a dialog: NO)', 'SHIFT（下記）。確認画面ではNO')]
   ])) +
   sec(T('Knobs on the left', '左のノブ'), rows([
-    ['SELECT', T('engine (7)', 'エンジン（7種）')],
+    ['SELECT', T('engine (8)', 'エンジン（8種）')],
     ['ALGORITHM', T('chord (16), last: POLY (4 voices)', 'コード（16種）。最後がPOLY（4ボイス）')],
     ['PRESETS', T('preset 1–8; on SEQ: pattern 1–8', 'プリセット（SEQページではパターン）')]
   ])) +
@@ -133,7 +134,7 @@ const col3 =
     [T('clock', 'クロック'), T('SEQ SYNC EXT: clock, start, stop', 'SEQのSYNC EXTでクロック・スタート・ストップ')]
   ]))
 document.getElementById('main').innerHTML = `<div class="col">${col1}</div><div class="col">${col2}</div><div class="col">${col3}</div>`
-document.getElementById('sub').textContent = T('cheat sheet · multi-engine chord voice for the M-VAVE FM-1 · v1.2', 'チートシート ・ M-VAVE FM-1用マルチエンジン・コードボイス ・ v1.2')
+document.getElementById('sub').textContent = T('cheat sheet · multi-engine chord voice for the M-VAVE FM-1 · v1.3', 'チートシート ・ M-VAVE FM-1用マルチエンジン・コードボイス ・ v1.3')
 document.getElementById('f1').textContent = T('Rescue: hold OCT− while switching on (USB rescue).', '復旧：OCT−を押しながら電源を入れるとUSBレスキュー。')
 document.getElementById('f2').textContent = T('Try it in a browser: shipbuilding.github.io/prism-fm1', 'ブラウザで試す：shipbuilding.github.io/prism-fm1')
 </script>

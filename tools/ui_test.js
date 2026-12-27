@@ -118,6 +118,16 @@ m.hold(BTN.FX, 0);
 // a key pressed with FX, FX let go first: no note either
 m.hold(BTN.FX, 1); m.keyRaw(7, 1); m.hold(BTN.FX, 0); m.render(4410);
 check(rms(m.render(4410)) < 0.001, "FX let go before the key: still no note"); m.keyRaw(7, 0);
+// ARP's light: the arpeggiator, whatever the page
+{
+  const a = machine(FW), lit = () => (a.X.web_led_buttons() >> BTN.ARP) & 1, seen = [lit()];
+  a.press(BTN.ARP); seen.push(lit()); // on, and its page
+  a.press(BTN.HOME); seen.push(lit()); // still on, elsewhere
+  a.press(BTN.ARP); a.hold(BTN.ARP, 1); a.render(SR); a.hold(BTN.ARP, 0); seen.push(lit()); // its page, then a long press: off
+  a.press(BTN.ARP); seen.push(lit());
+  a.press(BTN.ARP); a.press(BTN.HOME); seen.push(lit());
+  check(seen.join("") === "011010", `ARP's light is the arpeggiator's, on its page too (${seen.join(" ")})`);
+}
 // patterns, ARP, LATCH
 for (let i = 0; i < 8; i++) { map_key(BLACK[i]); m.render(SR * 3); if (m.store()[P.cur] !== i) bad.push("P" + (i + 1)); }
 check(!bad.length, `FX + the first 8 black keys: patterns 1..8${bad.length ? " (not: " + bad + ")" : ""}`);
@@ -141,6 +151,24 @@ const F = pats(s), LEN = F.map((_, p) => len(s, p));
 check(LEN.join(" ") === "14 10 15 13 11 12 9 16", `the factory patterns' lengths: ${LEN.join(" ")}`);
 check(F.every((p, i) => p.slice(LEN[i]).every((v) => v === 0) && p[LEN[i] - 1] > 0 && p[0] > 0), "each fills its length, no more");
 check(F.flat().every((v) => v === 0 || (v >= 46 && v <= 79)) && new Set(F.map(String)).size === 8, "eight different ones, notes 46..79");
+// presets as 1.2 shipped them, saved: the new ones; one somebody changed: kept
+{
+  const LEAD = [0,0,80,60,100,50,0,60,100,30,70,60,48,30,16,40,40,40,100,100,0,0,3,1,104,2,2,88,7,4,69,0,0,64,48,108,60,45], PAD = [2,6,90,40,70,40,80,90,100,100,30,40,16,30,16,110,0,20,118,16,0,0,1,6,24,2,1,94,3,2,76,0,0,64,112,90,110,58];
+  const was = Uint8Array.from(s);
+  was.set(LEAD, P.patch + 5 * 38); was.set(PAD, P.patch + 7 * 38); was[P.patch + 7 * 38 + 4]++; // 8: cutoff one up
+  const n = machine(FW, was); n.turn(ENC.K1, 1); n.saveSound(); n.render(SR * 3);
+  const st = n.store(), of = (x, p) => x.slice(P.patch + p * 38, P.patch + p * 38 + 38).join();
+  check(of(st, 5) === of(s, 5) && of(s, 5) !== LEAD.join(), "1.2's preset 6, never changed: the new one");
+  check(of(st, 7) === of(was, 7), "1.2's preset 8, changed: kept");
+  check([0, 1, 2, 3, 4, 5, 6, 7].every((p) => s[P.patch + p * 38] === p), "the factory presets: one an engine, in order");
+  // 8 as the 1.3 trial had it, and as the first saves carry it over (a free triangle, no effect); then a knob off by one
+  const TRIAL = [7,4,127,68,127,0,48,60,120,60,89,5,112,0,16,90,25,0,9,100,0,75,3,0,1,6,0,124,0,0,64,0,0,64,80,20,90,45];
+  const FIRST = [...PAD.slice(0, 18), 27, 16, 0, 0, ...PAD.slice(22, 34), 16, 96, 64, 50];
+  const after = (snd) => { const w = Uint8Array.from(s); w.set(snd, P.patch + 7 * 38); const k = machine(FW, w); k.turn(ENC.K1, 1); k.saveSound(); k.render(SR * 3); return of(k.store(), 7); };
+  check([TRIAL, FIRST].every((x) => after(x) === of(s, 7)), "8 as the trial and the first version shipped it: the new one");
+  const own = [...TRIAL]; own[3]++;
+  check(after(own) === own.join(), "the trial's 8 with SIZE one up: somebody's own, kept");
+}
 if (OLD) {
   const o = machine(OLD);
   o.fine(ENC.K1, 13); o.saveSound(); // preset 1 changed
@@ -155,8 +183,9 @@ if (OLD) {
   check(q[0].slice(0, 2).join(" ") === "60 62" && len(st, 0) === 2, "a pattern recorded in 1.1 is kept");
   check(q.slice(1).join() === F.slice(1).join() && len(st, 6) === 9, "patterns 2..8, never changed: the new ones");
   let okp = true;
-  for (let p = 0; p < 8; p++) for (let i = 0; i < 34; i++) if (p !== 3 && !(p === 0 && i === 2) && st[P.patch + p * 38 + i] !== old[8 + p * 34 + i]) okp = false;
-  check(okp && st[8 + 2] === old[8 + 2] + 1, "the presets carried over as they were");
+  for (let i = 0; i < 34; i++) if (i !== 2 && st[P.patch + i] !== old[8 + i]) okp = false;
+  check(okp && st[8 + 2] === old[8 + 2] + 1, "preset 1, changed in 1.1, carried over as it was");
+  check(st.slice(P.patch + 38, P.patch + 8 * 38).join() === s.slice(P.patch + 38, P.patch + 8 * 38).join(), "2..8, never changed: the new ones");
   check(st.slice(P.patch + 3 * 38, P.patch + 4 * 38).join() === s.slice(P.patch + 3 * 38, P.patch + 4 * 38).join() && st[P.patch + 3 * 38 + 2] === 20, "but 4, the factory's FM bell never changed: the new one");
   const mine = Uint8Array.from(old); mine[8 + 3 * 34 + 2]++; // the same, INDEX one up: somebody's own
   const k = machine(FW, mine); k.turn(ENC.K1, 1); k.saveSound(); k.render(SR * 3);

@@ -92,6 +92,7 @@ check(h1 > h0 * 3, `MODWH->CUTOFF: brightness ${h0.toFixed(3)} -> ${h1.toFixed(3
 // 4. ENV -> TIMBRE on WAVE: preset 1's own route 1 (ENV -> MORPH +40), its sound as it decays
 factory(); dry(); // the factory sound again
 press(BTN.LFO); turn(ENC.K2, -127); press(BTN.HOME); // but the LFO, on MORPH too
+press(BTN.ENV); turn(ENC.K1, -127); turn(ENC.K3, -20); press(BTN.HOME); // and an envelope that falls
 on(60);
 const early = render(SR / 20); render(SR / 2); const late = render(SR / 20);
 off(60); render(SR * 3);
@@ -102,7 +103,7 @@ check(Math.abs(be - bl) / bl > 0.1, `ENV->MORPH: the timbre moves as the envelop
 press(BTN.EDIT);
 turn(ENC.K1, -3); turn(ENC.K2, -10); turn(ENC.K3, -10); // route 1: OFF -> TIMBRE
 let bad = 0, worst = 0, n = 0;
-for (let e = 0; e < 5; e++) {
+for (let e = 0; e < 8; e++) {
   for (let s = 1; s < 9; s++) {
     for (let d = 0; d < 8; d++) {
       for (const amt of [127, 0]) {
@@ -123,7 +124,7 @@ for (let e = 0; e < 5; e++) {
   }
   turn(ENC.SELECT, 1);
 }
-check(bad === 0 && worst <= FULL * 1.0001, `${n} routes (8 sources x 8 destinations x 2 signs x 5 engines): no NaN, no sound after release, peak ${(20 * Math.log10(worst / FULL)).toFixed(1)} dBFS`);
+check(bad === 0 && worst <= FULL * 1.0001, `${n} routes (8 sources x 8 destinations x 2 signs x 8 engines): no NaN, no sound after release, peak ${(20 * Math.log10(worst / FULL)).toFixed(1)} dBFS`);
 console.log(fails ? `${fails} FAILED` : "ALL PASSED");
 
 function shot(file) {

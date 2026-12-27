@@ -2,11 +2,11 @@
 
 ![PRISM](docs/card.png)
 
-**Seven synth engines for the M-VAVE FM-1**, inspired by the synthesis behind legendary 80s and 90s synths:
-wavetable, supersaw, virtual analog, FM, additive, 8-bit chip and chip arp. Play a chord of up to four notes with one
-key, or switch to POLY for a 4-voice polysynth. A resonant filter, an ADSR, an LFO with seven shapes, a 4-route
-modulation matrix, an arpeggiator with latch, a 16-step sequencer with 8 patterns and an effect (delay, reverb or
-shimmer). Eight presets, kept in flash.
+**Eight synth engines for the M-VAVE FM-1**, inspired by the synthesis behind legendary 80s and 90s synths:
+wavetable, supersaw, virtual analog, FM, additive, 8-bit chip, chip arp and a formant voice that talks. Each has its
+own pixel character on the screen. Play a chord of up to four notes with one key, or switch to POLY for a 4-voice
+polysynth. A resonant filter, an ADSR, an LFO with seven shapes, a 4-route modulation matrix, an arpeggiator with
+latch, a 16-step sequencer with 8 patterns and an effect (delay, reverb or shimmer). Eight presets, kept in flash.
 
 Inspired by the ALM Busy Circuits MCO MkII (not affiliated with ALM).
 
@@ -18,12 +18,12 @@ By **oasi instruments**. Made with [foma](https://github.com/konsumer/foma) on F
 - **Japanese manual**: [README_ja.md](README_ja.md)
 - **Cheat sheet** (one A4 page): [PNG](docs/cheatsheet.png) · [PDF](docs/cheatsheet.pdf) · Japanese: [PNG](docs/cheatsheet_ja.png) · [PDF](docs/cheatsheet_ja.pdf)
 
-Version **1.2**. Installing firmware is at your own risk.
+Version **1.3**. Installing firmware is at your own risk.
 
 ## The start screen
 
-At power-on a white beam falls into a crystal and splits into the seven engines' colours, each ending in its
-waveform (about two seconds). Any key, button or knob goes straight to HOME, and what you touched works as usual;
+At power-on a white beam falls into a crystal and splits into the eight engines' colours, each ending in its
+character (about two seconds). Any key, button or knob goes straight to HOME, and what you touched works as usual;
 MIDI notes play during it too.
 
 ## The engines
@@ -40,6 +40,7 @@ engine.
 | ADD     | BRIGHT | ODD    | 16 harmonics: how fast they fall off, how much the even ones are taken out                       |
 | CHIP    | WAVE   | COLOR  | an 8-bit chip voice in the manner of the C64's sound chip (below)                               |
 | CHIPARP | WAVE   | COLOR  | the same, its chord played as an arpeggio at 50 Hz, as the old games did                        |
+| FORMANT | VOWEL  | SIZE   | a sung vowel on every note: A E I O U in a row; SIZE from a big voice to a small one            |
 
 **CHIP**: WAVE picks TRI, SAW, PULSE, NOISE, TRI&SAW, SAW&PUL (the chip's combined waveforms), RING or SYNC. COLOR is
 the pulse width (PULSE, SAW&PUL), the crush (fewer bits, 12 down to 4, and a lower rate, down to 1/8: TRI, SAW, NOISE,
@@ -70,7 +71,8 @@ AUG, QUARTAL, and last **POLY**.
 | ARP                | ARP  | MODE    | RATE    | OCTAVE  | GATE    |
 | SEQ                | SEQ  | TEMPO   | LENGTH  | GATE    | SYNC (INT EXT) |
 
-The middle of the screen follows the page: the engine's waveform as the modulation moves it (HOME, GLO, ARP), the
+The middle of the screen follows the page: the engine's icon, moving a little, and while a note
+sounds (or KNOB1 / KNOB2 turns) its waveform as the modulation moves it (HOME, GLO, ARP), the
 envelope's shape and the level of the note playing (ENV), the LFO over the last 2 seconds (LFO, LFO2), the matrix's
 four routes (MTX), the 16 steps (SEQ), the effect's tail (FX). Two dots under a tab: its button has a second page.
 
@@ -137,14 +139,18 @@ turn drops the changes, `SAVE` saves them.
 
 ## Factory presets
 
-1. WAVE, MIN7: the envelope sweeps the wavetable; REVERB
-2. SUPER, MAJOR: a key-synced, faded-in vibrato; DELAY 1/8.
-3. VA bass: velocity to the filter and the pulse width; DELAY 1/16., low
-4. FM bell, MAJ7: a soft one, RATIO 2, the index falls with the envelope; SHIMMER
-5. ADD organ: the mod wheel takes the even harmonics out; REVERB, long
-6. WAVE warp lead: the envelope sweeps the warp, S&H steps the filter; DELAY 1/4
-7. CHIPARP, MAJOR: the LFO sweeps the pulse width; DELAY 1/8
-8. VA SUS2 pad: the LFO moves the stereo width; SHIMMER, long
+One an engine, in `SELECT`'s order, each made to sound like its icon:
+
+1. WAVE, MIN7: the sea, a slow swell that rolls the wavetable and the filter; REVERB
+2. SUPER, ADD9: the star, a bright chord that twinkles off; SHIMMER
+3. VA, OCTAVE: the little synth, a round, bouncing pluck; DELAY 1/8
+4. FM, MAJ7: the bell, struck once, it rings away; SHIMMER
+5. ADD, POWER: the stack, harmonics piling up while the key is held; REVERB
+6. CHIP, UNISON: the walking chip, short square steps with a little hop; DELAY 1/16.
+7. CHIPARP, MAJOR: the stairs, a chord run up step by step; DELAY 1/8
+8. FORMANT, UNISON: the talker, a syllable and another vowel each LFO cycle, the mod wheel speeds it up; REVERB, low
+
+A preset saved as an earlier version shipped it becomes the new one; one you changed stays as it is.
 
 ## Factory patterns
 
@@ -170,7 +176,7 @@ Coming from 1.1 or older, patterns you changed are kept; the ones you never touc
 - **Flash chip**: both the first units' Puya P25Q80 (`0x856014`) and the newer UC25HQ80 (`0xB36014`) are accepted.
 - **Saved data**: PRISM keeps its presets, patterns and settings in the settings area of Felucca's flash layout. Other
   firmwares that use the same area may overwrite PRISM's saved data, and PRISM theirs: back up what you want to keep
-  before you switch. 1.2 reads what 1.0 and 1.1 saved; once 1.2 has saved, 1.1 can't read it back. When PRISM finds data that isn't its own, it starts from its factory settings.
+  before you switch. 1.3 reads what every earlier version saved; once 1.2 or later has saved, 1.1 can't read it back. When PRISM finds data that isn't its own, it starts from its factory settings.
 
 ## Building
 

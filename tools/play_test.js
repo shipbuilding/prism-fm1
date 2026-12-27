@@ -179,10 +179,11 @@ turn(ENC.K4, -127); // SYNC: INT
 // ---- 6. the scope follows the LFO on MORPH
 factory(); dry(); // the factory sound: LFO -> MORPH depth 30
 press(BTN.HOME);
-render(SR / 5);
+key(60, 1); render(SR * 3); // (at rest the engine's icon is there) the envelope at its sustain
 const s1 = fbSnap(); shot("screen-scope-a.png");
 render(Math.round(SR * 0.7));
 const s2 = fbSnap(); shot("screen-scope-b.png");
+key(60, 0);
 let diff = 0; for (let i = 0; i < s1.length; i++) if (s1[i] !== s2[i]) diff++;
 check(diff > 200, `the scope moves with the LFO (${diff} pixels changed in 0.7 s)`);
 console.log(fails ? `${fails} FAILED` : "ALL PASSED");

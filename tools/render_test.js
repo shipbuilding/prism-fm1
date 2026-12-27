@@ -72,14 +72,14 @@ function stats(L, R) {
   return { peak: +peak.toFixed(3), rmsDb: +(20 * Math.log10(rms + 1e-9)).toFixed(1), clipSamples: clip, nan, tail: +tail.toFixed(4) };
 }
 
-const NAMES = ["1-wave-min7", "2-supersaw-major", "3-va-bass", "4-fm-bell", "5-additive-organ", "6-warp-lead", "7-chip-arp", "8-va-sus2-pad"];
+const NAMES = ["1-wave-sea", "2-super-star", "3-va-bounce", "4-fm-bell", "5-add-stack", "6-chip-walk", "7-chiparp-stairs", "8-formant-singer"];
 X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen
 render(SR / 10);
 png(path.join(outDir, "screen-boot.png"));
 const report = {};
 for (let p = 0; p < 8; p++) {
   if (p) { X.web_encoder(ENC_PRESETS, 1); render(SR / 20); }
-  const key = p === 2 ? KEY_C4 - 12 + 12 : KEY_C4; // (the bass plays the same key; its octave is in the sound)
+  const key = KEY_C4;
   X.web_keys(1 << key);
   const [a1, b1] = render(Math.round(SR * 1.4));
   png(path.join(outDir, `screen-${NAMES[p]}.png`));

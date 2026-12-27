@@ -31,8 +31,8 @@ dry();
 // chord: QUARTAL is 15 steps from preset 1's MIN7 (9): turn ALGORITHM +6
 for (let i = 0; i < 6; i++) X.web_encoder(1, 1);
 render(441);
-const ENG = ["WAVE", "SUPER", "VA", "FM", "ADD"];
-for (let e = 0; e < 5; e++) {
+const ENG = ["WAVE", "SUPER", "VA", "FM", "ADD", "CHIP", "CHIPARP", "FORMANT"];
+for (let e = 0; e < ENG.length; e++) {
   for (const res of [0, 127]) {
     cc(71, res);
     for (const note of [24, 60, 96]) {
@@ -52,7 +52,7 @@ for (let e = 0; e < 5; e++) {
       const tail = peak(render(2205));
       check(nan === 0, `${ENG[e]} res ${res} note ${note}: NaN`);
       check(tail < 0.001, `${ENG[e]} res ${res} note ${note}: sound after release ${tail}`);
-      console.log(`${ENG[e].padEnd(5)} res ${String(res).padStart(3)} note ${String(note).padStart(2)}  peak ${pk.toFixed(3)}  near ceiling ${(100 * ceil / total).toFixed(1)}%`);
+      console.log(`${ENG[e].padEnd(7)} res ${String(res).padStart(3)} note ${String(note).padStart(2)}  peak ${pk.toFixed(3)}  near ceiling ${(100 * ceil / total).toFixed(1)}%`);
     }
   }
   X.web_encoder(0, 1); // next engine
