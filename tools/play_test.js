@@ -178,7 +178,7 @@ turn(ENC.K4, -127); // SYNC: INT
 
 // ---- 6. the scope follows the LFO on MORPH
 factory(); dry(); // the factory sound: LFO -> MORPH depth 30
-press(BTN.HOME);
+press(BTN.ENV); press(BTN.HOME); // (HOME twice is the filter's page)
 key(60, 1); render(SR * 3); // (at rest the engine's icon is there) the envelope at its sustain
 const s1 = fbSnap(); shot("screen-scope-a.png");
 render(Math.round(SR * 0.7));
