@@ -10,7 +10,7 @@ const { SR, ENC, BTN, hz, rms, level, machine, check, done } = require("./panel.
 const FW = process.argv[2], OLD = process.argv.slice(3).find((a) => a.endsWith(".wasm")), OUT = process.argv.slice(3).find((a) => !a.endsWith(".wasm"));
 const shot = (m, n) => { if (OUT) m.shot(`${OUT}/screen-${n}.png`); };
 const MIDDLE = (m) => m.area(0, 64, 240, 148), PAGE = (m) => m.area(0, 172, 240, 194), HEAD = (m) => m.area(0, 0, 240, 62);
-const P = { magic: 0, slot: 5, out: 6, arpOn: 7, patch: 8, patchLen: 38, arp: 312, seq: 316, pat: 320, len: 448, cur: 456 };
+const P = { magic: 0, slot: 5, out: 6, arpOn: 7, patch: 8, patchLen: 39, arp: 320, seq: 324, pat: 328, len: 456, cur: 464 };
 
 // ---- 1
 let m = machine(FW);
@@ -155,19 +155,19 @@ check(F.flat().every((v) => v === 0 || (v >= 46 && v <= 79)) && new Set(F.map(St
 {
   const LEAD = [0,0,80,60,100,50,0,60,100,30,70,60,48,30,16,40,40,40,100,100,0,0,3,1,104,2,2,88,7,4,69,0,0,64,48,108,60,45], PAD = [2,6,90,40,70,40,80,90,100,100,30,40,16,30,16,110,0,20,118,16,0,0,1,6,24,2,1,94,3,2,76,0,0,64,112,90,110,58];
   const was = Uint8Array.from(s);
-  was.set(LEAD, P.patch + 5 * 38); was.set(PAD, P.patch + 7 * 38); was[P.patch + 7 * 38 + 4]++; // 8: cutoff one up
+  was.set(LEAD, P.patch + 5 * 39); was.set(PAD, P.patch + 7 * 39); was[P.patch + 7 * 39 + 4]++; // 8: cutoff one up
   const n = machine(FW, was); n.turn(ENC.K1, 1); n.saveSound(); n.render(SR * 3);
-  const st = n.store(), of = (x, p) => x.slice(P.patch + p * 38, P.patch + p * 38 + 38).join();
+  const st = n.store(), of = (x, p) => x.slice(P.patch + p * 39, P.patch + p * 39 + 39).join();
   check(of(st, 5) === of(s, 5) && of(s, 5) !== LEAD.join(), "1.2's preset 6, never changed: the new one");
   check(of(st, 7) === of(was, 7), "1.2's preset 8, changed: kept");
-  check([0, 1, 2, 3, 4, 5, 6, 7].every((p) => s[P.patch + p * 38] === p), "the factory presets: one an engine, in order");
+  check([0, 1, 2, 3, 4, 5, 6, 7].every((p) => s[P.patch + p * 39] === p), "the factory presets: one an engine, in order");
   // 8 as the 1.3 trial had it, and as the first saves carry it over (a free triangle, no effect); then a knob off by one
   const TRIAL = [7,4,127,68,127,0,48,60,120,60,89,5,112,0,16,90,25,0,9,100,0,75,3,0,1,6,0,124,0,0,64,0,0,64,80,20,90,45];
   const FIRST = [...PAD.slice(0, 18), 27, 16, 0, 0, ...PAD.slice(22, 34), 16, 96, 64, 50];
-  const after = (snd) => { const w = Uint8Array.from(s); w.set(snd, P.patch + 7 * 38); const k = machine(FW, w); k.turn(ENC.K1, 1); k.saveSound(); k.render(SR * 3); return of(k.store(), 7); };
+  const after = (snd) => { const w = Uint8Array.from(s); w.set(snd, P.patch + 7 * 39); const k = machine(FW, w); k.turn(ENC.K1, 1); k.saveSound(); k.render(SR * 3); return of(k.store(), 7); };
   check([TRIAL, FIRST].every((x) => after(x) === of(s, 7)), "8 as the trial and the first version shipped it: the new one");
   const own = [...TRIAL]; own[3]++;
-  check(after(own) === own.join(), "the trial's 8 with SIZE one up: somebody's own, kept");
+  check(after(own) === [...own, 0].join(), "the trial's 8 with SIZE one up: somebody's own, kept");
 }
 if (OLD) {
   const o = machine(OLD);
@@ -185,13 +185,13 @@ if (OLD) {
   let okp = true;
   for (let i = 0; i < 34; i++) if (i !== 2 && st[P.patch + i] !== old[8 + i]) okp = false;
   check(okp && st[8 + 2] === old[8 + 2] + 1, "preset 1, changed in 1.1, carried over as it was");
-  check(st.slice(P.patch + 38, P.patch + 8 * 38).join() === s.slice(P.patch + 38, P.patch + 8 * 38).join(), "2..8, never changed: the new ones");
-  check(st.slice(P.patch + 3 * 38, P.patch + 4 * 38).join() === s.slice(P.patch + 3 * 38, P.patch + 4 * 38).join() && st[P.patch + 3 * 38 + 2] === 20, "but 4, the factory's FM bell never changed: the new one");
+  check(st.slice(P.patch + 39, P.patch + 8 * 39).join() === s.slice(P.patch + 39, P.patch + 8 * 39).join(), "2..8, never changed: the new ones");
+  check(st.slice(P.patch + 3 * 39, P.patch + 4 * 39).join() === s.slice(P.patch + 3 * 39, P.patch + 4 * 39).join() && st[P.patch + 3 * 39 + 2] === 20, "but 4, the factory's FM bell never changed: the new one");
   const mine = Uint8Array.from(old); mine[8 + 3 * 34 + 2]++; // the same, INDEX one up: somebody's own
   const k = machine(FW, mine); k.turn(ENC.K1, 1); k.saveSound(); k.render(SR * 3);
-  check(k.store()[P.patch + 3 * 38 + 2] === 61, "an FM preset somebody changed is kept");
-  const fxOf = (x, p) => [...x.slice(P.patch + p * 38 + 34, P.patch + p * 38 + 38)].join(" ");
+  check(k.store()[P.patch + 3 * 39 + 2] === 61, "an FM preset somebody changed is kept");
+  const fxOf = (x, p) => [...x.slice(P.patch + p * 39 + 34, P.patch + p * 39 + 38)].join(" ");
   check(st[P.patch + 34] === 16, "preset 1, changed in 1.1: its effect is off");
-  check([1, 2, 3, 4, 5, 6, 7].every((p) => fxOf(st, p) === fxOf(s, p) && st[P.patch + p * 38 + 34] > 32), "2..8, still the factory's: with the factory's effects");
+  check([1, 2, 3, 4, 5, 6, 7].every((p) => fxOf(st, p) === fxOf(s, p) && st[P.patch + p * 39 + 34] > 32), "2..8, still the factory's: with the factory's effects");
 }
 done();

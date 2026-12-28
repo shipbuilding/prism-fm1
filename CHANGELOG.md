@@ -1,5 +1,47 @@
 # Changes
 
+## 1.4
+
+PRISM 1.4 adds a choice of five filters, and lets you change the tempo from the ARP page.
+
+### New
+- **Five filter types:** press `HOME` again for the filter's page (FILT), and pick with KNOB1.
+  - **LP12:** the filter PRISM always had, 12 dB an octave.
+  - **LP24:** twice as steep, with a resonance you hear from the middle of the knob on.
+  - **BP** and **HP:** band-pass and high-pass.
+  - **COMB:** a ringing, tuned echo. CUTOFF is its pitch, RESO how long it rings.
+- **The filter's curve on the screen:** it moves as you turn CUTOFF and RESO. ENV>F is on the same page.
+- **Tempo on the ARP page:** the BPM is shown under RATE. Hold `SEL` and turn KNOB2 to change it.
+
+### Your data
+Your presets, patterns and settings are kept. Every preset stays on LP12, so it sounds as it did; the type is saved with each preset.
+
+**Going back to 1.3:** 1.3 can't read what 1.4 has saved, and starts from its factory settings.
+
+[Cheat sheet](https://github.com/shipbuilding/prism-fm1/blob/main/docs/cheatsheet.pdf) · [Try it in a browser](https://shipbuilding.github.io/prism-fm1/)
+
+---
+
+### 日本語
+
+PRISM 1.4では、フィルターを5種類から選べるようになりました。ARPのページからテンポも変えられます。
+
+### 追加
+- **5種類のフィルター：** `HOME`をもう一度押すとフィルターのページ（FILT）が開き、KNOB1で選べます。
+  - **LP12：** これまでと同じフィルターです（12dB/oct）。
+  - **LP24：** 2倍の急さで高音を削ります。レゾナンスはノブの途中からはっきり効きます。
+  - **BP、HP：** バンドパスとハイパスです。
+  - **COMB：** 音程のある響きを付けます。CUTOFFで響きの高さ、RESOで長さが変わります。
+- **フィルターのカーブ表示：** CUTOFFとRESOを回すと、画面のカーブも動きます。ENV>Fも同じページにあります。
+- **ARPのページでテンポを変更：** RATEの下にBPMが出ます。`SEL`を押しながらKNOB2を回すと変わります。
+
+### 保存データ
+プリセット、パターン、設定はそのまま残ります。これまでのプリセットはLP12のままなので、音は変わりません。フィルターの種類はプリセットごとに保存されます。
+
+**1.3に戻す場合：** 1.4で保存したデータは1.3では読めず、出荷時の設定から始まります。
+
+[チートシート](https://github.com/shipbuilding/prism-fm1/blob/main/docs/cheatsheet_ja.pdf) ・ [ブラウザで試す](https://shipbuilding.github.io/prism-fm1/)
+
 ## 1.3
 
 PRISM 1.3 adds an eighth engine that talks, a pixel character for every engine, and a new set of factory sounds to match.

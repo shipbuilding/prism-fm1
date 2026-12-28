@@ -17,12 +17,12 @@ header .sub { color: var(--dim); font-size: 9pt; padding-bottom: 1mm }
 header .bar { margin-left: auto; display: flex; height: 6mm; width: 70mm; border-radius: 1mm; overflow: hidden }
 header .bar i { flex: 1 }
 main { flex: 1; display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 3.6mm; min-height: 0 }
-.col { display: flex; flex-direction: column; gap: 3mm; min-height: 0 }
-section { background: var(--panel); border: 1px solid var(--line); border-radius: 2mm; padding: 2.4mm 3mm }
+.col { display: flex; flex-direction: column; gap: 2.3mm; min-height: 0 }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 2mm; padding: 1.9mm 3mm }
 h2 { font: 700 8.6pt/1.1 Inter, "Noto Sans CJK JP", sans-serif; letter-spacing: .06em; color: var(--wave); margin-bottom: 1.6mm; text-transform: uppercase }
 body.ja h2 { text-transform: none; letter-spacing: .02em }
 table { width: 100%; border-collapse: collapse }
-td, th { padding: .55mm 1mm .55mm 0; vertical-align: top; text-align: left }
+td, th { padding: .4mm 1mm .4mm 0; vertical-align: top; text-align: left }
 th { color: var(--dim); font-weight: 600; font-size: 7pt }
 tr + tr td { border-top: 1px solid #222844 }
 td.k { white-space: nowrap; font-weight: 700; width: 1%; padding-right: 2.2mm }
@@ -66,6 +66,7 @@ const E = [
 ]
 const pages = [
   ['HOME', 'TIMBRE', 'COLOR', 'CUTOFF', 'RESO'],
+  ['FILT', 'TYPE', 'ENV&gt;F', 'CUTOFF', 'RESO'],
   ['ENV', 'ATTACK', 'DECAY', 'SUSTAIN', 'RELEASE'],
   ['LFO', 'RATE', 'DEPTH', 'TARGET', 'ENV&gt;F'],
   ['LFO2', 'SHAPE', 'KEYSYNC', 'PHASE', 'FADE'],
@@ -77,7 +78,8 @@ const pages = [
 ]
 const col1 =
   sec(T('Buttons', 'ボタン'), rows([
-    [K('HOME') + ' ' + K('ENV'), T('the knob pages', 'ノブのページ')],
+    [K('HOME'), T('HOME page; again: FILT (the filter)', 'HOMEページ。もう一度でフィルター')],
+    [K('ENV'), T('ENV page', 'ENVページ')],
     [K('LFO'), T('LFO page; again: LFO2 (shape)', 'LFOページ。もう一度でLFO2（波形）')],
     [K('GLO'), T('GLO page; again: OUT, LINE / MOD (+12 dB)', 'GLOページ。もう一度で出力LINE／MOD')],
     [K('EDIT'), T('MTX: the modulation matrix', 'MTX：モジュレーションマトリックス')],
@@ -100,6 +102,7 @@ const col1 =
     [K('SEL+PRESETS'), T('(SEQ) copy the pattern', '（SEQ）パターンをコピー')],
     [K('SEL+REC'), T('empty the pattern', 'パターンを空にする')],
     [K('SEL+ARP'), T('arp LATCH on / off', 'アルペジオのLATCH ON／OFF')],
+    [K('SEL+KNOB2'), T('(ARP) the tempo', '（ARP）テンポ')],
     [K('SEL') + '+' + T('knob', 'ノブ'), T('fine: one step at a time', '微調整（1目盛りずつ）')]
   ])) +
   sec(T('Hold FX: the keys', 'FXを押しながら鍵盤'), rows([
@@ -109,7 +112,7 @@ const col1 =
   ]))
 const col2 =
   sec(T('The four knobs, page by page', '4つのノブ（ページごと）'), `<table class="pages"><tr><th></th><th>KNOB1</th><th>KNOB2</th><th>KNOB3</th><th>KNOB4</th></tr>${pages.map((r) => `<tr><td class="k">${r[0]}</td>${r.slice(1).map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>
-  <p class="dim">${T('TARGET: TIMB COLR CUT PTCH · SHAPE: SINE TRI SAW+ SAW− SQUARE S&amp;H SMOOTH · ARP MODE: UP DOWN UPDN RAND ORDER · RATE 1/4–1/32 · SYNC: INT / EXT (MIDI clock) · FX TYPE: OFF DELAY REVERB SHIMMER (* REVERB: PREDLY DECAY, SHIMMER: OCTAVE DECAY)', 'TARGET：TIMB COLR CUT PTCH ／ SHAPE：SINE TRI SAW+ SAW− SQUARE S&amp;H SMOOTH ／ ARPのMODE：UP DOWN UPDN RAND ORDER ／ RATE 1/4〜1/32 ／ SYNC：INT／EXT（MIDIクロック） ／ FXのTYPE：OFF DELAY REVERB SHIMMER（* REVERBはPREDLY・DECAY、SHIMMERはOCTAVE・DECAY）')}</p>`) +
+  <p class="dim">${T('FILT TYPE: LP12 LP24 BP HP COMB · TARGET: TIMB COLR CUT PTCH · SHAPE: SINE TRI SAW+ SAW− SQUARE S&amp;H SMOOTH · ARP MODE: UP DOWN UPDN RAND ORDER · RATE 1/4–1/32 · SYNC: INT / EXT (MIDI clock) · FX TYPE: OFF DELAY REVERB SHIMMER (* REVERB: PREDLY DECAY, SHIMMER: OCTAVE DECAY)', 'FILTのTYPE：LP12 LP24 BP HP COMB ／ TARGET：TIMB COLR CUT PTCH ／ SHAPE：SINE TRI SAW+ SAW− SQUARE S&amp;H SMOOTH ／ ARPのMODE：UP DOWN UPDN RAND ORDER ／ RATE 1/4〜1/32 ／ SYNC：INT／EXT（MIDIクロック） ／ FXのTYPE：OFF DELAY REVERB SHIMMER（* REVERBはPREDLY・DECAY、SHIMMERはOCTAVE・DECAY）')}</p>`) +
   sec(T('Engines: HOME KNOB1 / KNOB2', 'エンジン（HOMEのKNOB1／KNOB2）'), `<table>${E.map(([c, n, a, b, d]) => `<tr><td class="k"><span class="sw" style="background:var(--${c})"></span>${n}</td><td class="k">${a}</td><td class="k">${b}</td><td class="dim">${d}</td></tr>`).join('')}</table>
   <p><b>CHIP WAVE</b> <span class="dim">${T('(COLOR does)', '（COLORの働き）')}</span></p>
   <div class="tags"><span>TRI · CRUSH</span><span>SAW · CRUSH</span><span>PULSE · WIDTH</span><span>NOISE · CRUSH</span><span>TRI&amp;SAW · CRUSH</span><span>SAW&amp;PUL · WIDTH</span><span>RING · RATIO</span><span>SYNC · RATIO</span></div>`) +
@@ -134,7 +137,7 @@ const col3 =
     [T('clock', 'クロック'), T('SEQ SYNC EXT: clock, start, stop', 'SEQのSYNC EXTでクロック・スタート・ストップ')]
   ]))
 document.getElementById('main').innerHTML = `<div class="col">${col1}</div><div class="col">${col2}</div><div class="col">${col3}</div>`
-document.getElementById('sub').textContent = T('cheat sheet · multi-engine chord voice for the M-VAVE FM-1 · v1.3', 'チートシート ・ M-VAVE FM-1用マルチエンジン・コードボイス ・ v1.3')
+document.getElementById('sub').textContent = T('cheat sheet · multi-engine chord voice for the M-VAVE FM-1 · v1.4', 'チートシート ・ M-VAVE FM-1用マルチエンジン・コードボイス ・ v1.4')
 document.getElementById('f1').textContent = T('Rescue: hold OCT− while switching on (USB rescue).', '復旧：OCT−を押しながら電源を入れるとUSBレスキュー。')
 document.getElementById('f2').textContent = T('Try it in a browser: shipbuilding.github.io/prism-fm1', 'ブラウザで試す：shipbuilding.github.io/prism-fm1')
 </script>
