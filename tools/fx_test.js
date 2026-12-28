@@ -9,11 +9,11 @@ const { SR, ENC, BTN, hz, rms, peak, level, machine, check, done } = require("./
 const FW = process.argv[2], OUT = process.argv[3];
 const shot = (m, n) => { if (OUT) m.shot(`${OUT}/screen-${n}.png`); };
 const FULL = 32767 / 65536;
-const NAMES = ["OFF", "DELAY", "REVERB", "SHIMMER"];
+const NAMES = ["OFF", "DELAY", "TAPE", "REVERB", "SHIMMER"];
 // TYPE by number, then TIME, FEEDBACK, MIX as knob values (DELAY's TIME: a choice)
 function effect(m, type, a, b, mix) {
   m.press(BTN.HOME); m.press(BTN.FX);
-  m.fine(ENC.K1, -4); if (type) m.fine(ENC.K1, type);
+  m.fine(ENC.K1, -9); if (type) m.fine(ENC.K1, type);
   if (!type) return;
   m.fine(ENC.K2, -127); m.fine(ENC.K2, a); m.fine(ENC.K3, -127); m.fine(ENC.K3, b); m.fine(ENC.K4, -127); m.fine(ENC.K4, mix);
 }
@@ -46,8 +46,8 @@ function effect(m, type, a, b, mix) {
   const worst = { rise: 0, at: "", end: 0, endAt: "", pk: 0 };
   let n = 0, wet = true;
   const m = machine(FW);
-  m.press(BTN.HOME); m.fine(ENC.K3, 127); // MIN7, cutoff open
-  for (let type = 1; type < 4; type++) for (const a of type === 1 ? [0, 5, 9] : [0, 64, 127]) for (const b of [0, 64, 127]) for (const mix of [64, 127]) {
+  m.press(BTN.HOME); m.fine(ENC.K1, -9); m.fine(ENC.K3, 127); // MIN7, LP12, cutoff open
+  for (let type = 1; type < 5; type++) for (const a of type < 3 ? [0, 5, 9] : [0, 64, 127]) for (const b of [0, 64, 127]) for (const mix of [64, 127]) {
     effect(m, type, a, b, mix);
     m.X.web_keys(1 << 7); const [L1, R1] = m.render2(SR * 2); m.X.web_keys(0);
     m.render(SR * 2.5); // the sound's own release
@@ -57,12 +57,12 @@ function effect(m, type, a, b, mix) {
     n++;
     const at = `${NAMES[type]} ${a} ${b} ${mix}`;
     if (t1 > 0.0005 && t2 / t1 > worst.rise) worst.rise = t2 / t1, worst.at = at;
-    if ((type > 1 || b < 127) && t3 > worst.end) worst.end = t3, worst.endAt = at;
+    if ((type > 2 || b < 127) && t3 > worst.end) worst.end = t3, worst.endAt = at;
     worst.pk = Math.max(worst.pk, pk);
     if (b === 127 && t1 < 0.0003) wet = `${at}: ${t1.toFixed(5)}`;
   }
   check(worst.rise < 0.9, `${n} settings: every tail gets quieter (the slowest to ${(worst.rise * 100).toFixed(0)}% in 4 s: ${worst.at})`);
-  check(worst.end < 0.002, `22 s after the key: next to nothing (DELAY at FEEDBACK 127 apart: it repeats for ~1 min) (${worst.end.toFixed(5)}, ${worst.endAt})`);
+  check(worst.end < 0.002, `22 s after the key: next to nothing (DELAY and TAPE at FEEDBACK 127 apart: they repeat for ~1 min) (${worst.end.toFixed(5)}, ${worst.endAt})`);
   check(wet === true, `a long tail is there 2.5 s after the key${wet === true ? "" : " (not: " + wet + ")"}`);
   check(worst.pk <= FULL * 1.0001, `and within full scale (${(20 * Math.log10(worst.pk / FULL)).toFixed(1)} dBFS)`);
 }
@@ -75,9 +75,9 @@ function effect(m, type, a, b, mix) {
   // the bends of the sound: a jump is sharper than anything the effects make when left alone, past the first 60 ms
   const bend = (a) => { let b = 0; for (let i = 2; i < a.length; i++) b = Math.max(b, Math.abs(a[i] - 2 * a[i - 1] + a[i - 2])); return b; };
   const alone = [];
-  for (let t = 0; t < 4; t++) { m.render(SR / 16); alone.push(bend(m.render(SR * 3))); if (t < 3) m.X.web_encoder(ENC.K1, 1); }
-  let t = 3, jumps = [];
-  for (const d of [-1, -1, 1, -1, -1, 1, 1, 1, -3, 3, -3]) {
+  for (let t = 0; t < 5; t++) { m.render(SR / 16); alone.push(bend(m.render(SR * 3))); if (t < 4) m.X.web_encoder(ENC.K1, 1); }
+  let t = 4, jumps = [];
+  for (const d of [-1, -1, 1, -1, -1, 1, 1, 1, -3, 3, -4]) {
     m.X.web_encoder(ENC.K1, d);
     const v = bend(m.render(SR * 0.6)), lim = Math.max(alone[t], alone[t + d]);
     if (v > lim * 1.3 + 0.0005) jumps.push(`${NAMES[t]} to ${NAMES[t + d]} ${v.toFixed(4)}`);
@@ -86,11 +86,11 @@ function effect(m, type, a, b, mix) {
   check(!jumps.length, `TYPE turned under a held sine: no jump (${jumps.join(", ") || "none sharper than the effects left alone"})`);
   m.key(60, 0); m.render(SR);
   check(peak(m.render(SR / 4)) < 0.001, "OFF: nothing left");
-  effect(m, 2, 0, 127, 127);
+  effect(m, 3, 0, 127, 127);
   m.key(60, 1); m.render(SR); m.key(60, 0); m.render(SR / 2);
   const tail = rms(m.render(SR / 4));
   m.press(BTN.HOME); m.press(BTN.FX);
-  m.X.web_encoder(ENC.K1, -1); m.render(SR); // REVERB -> DELAY
+  m.X.web_encoder(ENC.K1, -2); m.render(SR); // REVERB -> DELAY
   const left = peak(m.render(SR));
   check(tail > 0.002 && left < 0.001, `REVERB to DELAY: the old tail is wiped (${tail.toFixed(4)} -> ${left.toFixed(5)})`);
 }
@@ -98,7 +98,7 @@ function effect(m, type, a, b, mix) {
 // ---- 5
 {
   let bad = 0, pk = 0, nan = 0;
-  for (const mod of [0, 1]) for (let type = 1; type < 4; type++) {
+  for (const mod of [0, 1]) for (let type = 1; type < 5; type++) {
     const m = machine(FW);
     if (mod) { m.press(BTN.GLO); m.press(BTN.GLO); m.turn(ENC.K1, 1); }
     m.fine(ENC.ALGORITHM, 7); // POLY
@@ -120,11 +120,11 @@ function effect(m, type, a, b, mix) {
 // ---- 6
 {
   const m = machine(FW);
-  effect(m, 3, 100, 100, 77); m.render(4410);
+  effect(m, 4, 100, 100, 77); m.render(4410);
   shot(m, "fx-shimmer");
   m.press(BTN.HOME); shot(m, "home-shimmer"); m.saveSound(); m.render(SR * 3);
   const s = m.store();
-  check([...s.slice(8 + 34, 8 + 38)].join(" ") === "112 100 100 77", `saved with preset 1: ${[...s.slice(8 + 34, 8 + 38)].join(" ")}`);
+  check([...s.slice(8 + 46, 8 + 50)].join(" ") === "112 100 100 77", `saved with preset 1: ${[...s.slice(8 + 46, 8 + 50)].join(" ")}`);
   const n = machine(FW, s);
   n.press(BTN.FX); m.press(BTN.FX); m.render(SR); n.render(SR);
   check(n.knobs().join() === m.knobs().join(), "and there after a power cycle");
@@ -132,12 +132,12 @@ function effect(m, type, a, b, mix) {
   const dry = machine(FW); dry.dry(); dry.X.web_keys(1 << 7); dry.render(SR); dry.X.web_keys(0); dry.render(SR * 1.5);
   const wetTail = rms(n.render(SR / 4)), dryTail = rms(dry.render(SR / 4));
   check(wetTail > dryTail * 3 + 0.0003, `sounding too (1.5 s after the key ${wetTail.toFixed(5)}, without ${dryTail.toFixed(5)})`);
-  effect(n, 2, 0, 127, 127);
+  effect(n, 3, 0, 127, 127);
   n.X.web_keys(1 << 7); n.render(SR);
   n.press(BTN.HOME); n.press(BTN.GLO); n.press(BTN.GLO); n.turn(ENC.K1, 1); // something to save, under the tail
   n.X.web_keys(0); n.render(SR * 4);
   const early = n.store()[6]; n.render(SR * 12);
   check(early === 0 && n.store()[6] === 1, "saving waits for the tail (8 s at most)");
-  for (const [t, name] of [[1, "delay"], [2, "reverb"]]) { effect(n, t, t === 1 ? 7 : 30, 80, 60); n.render(4410); shot(n, "fx-" + name); }
+  for (const [t, name] of [[1, "delay"], [2, "tape"], [3, "reverb"]]) { effect(n, t, t < 3 ? 7 : 30, 80, 60); n.render(4410); shot(n, "fx-" + name); }
 }
 done();

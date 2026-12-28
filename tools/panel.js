@@ -54,16 +54,19 @@ function machine(file, store) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), ch("IHDR", h), ch("IDAT", zlib.deflateSync(raw)), ch("IEND", Buffer.alloc(0))]));
   };
+  // the eight presets of an older version, each one step from the factory's and saved: somebody's own, so kept as they are
+  m.own8 = () => { for (let p = 0; p < 8; p++) { m.press(BTN.HOME); m.fine(ENC.K2, 1); m.saveSound(); m.turn(ENC.PRESETS, 1); } m.saveSound(); };
   // a plain sine: preset 1, UNISON, MORPH 0, cutoff open, attack 0, sustain full, no LFO, no matrix, no effect
   m.dry = () => { m.press(BTN.FX); m.X.web_encoder(ENC.K1, -4); m.render(2205); m.press(BTN.HOME); };
   m.plain = () => {
     m.dry();
+    m.press(BTN.HOME); m.fine(ENC.K1, -9); m.press(BTN.HOME); // LP12
     m.fine(ENC.ALGORITHM, -9);
     m.fine(ENC.K1, -127); m.fine(ENC.K3, 127); m.fine(ENC.K4, -127);
     m.press(BTN.ENV); m.fine(ENC.K1, -127); m.fine(ENC.K3, 127); m.fine(ENC.K4, -60);
     m.press(BTN.LFO); m.fine(ENC.K2, -127);
-    m.press(BTN.EDIT); m.fine(ENC.K1, -3);
-    for (let r = 0; r < 4; r++) { if (r) m.fine(ENC.K1, 1); m.fine(ENC.K2, -10); }
+    m.press(BTN.EDIT); m.fine(ENC.K1, -7);
+    for (let r = 0; r < 8; r++) { if (r) m.fine(ENC.K1, 1); m.fine(ENC.K2, -10); }
     m.press(BTN.HOME);
   };
   X.web_master(1023);

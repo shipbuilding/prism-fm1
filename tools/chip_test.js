@@ -77,8 +77,8 @@ set(ENC.K3, 127); set(ENC.K4, 0); // cutoff open, no resonance
 press(BTN.ENV); set(ENC.K1, 0); set(ENC.K3, 127); // attack 0, full sustain
 press(BTN.LFO); set(ENC.K2, 0); // no LFO on its target
 press(BTN.EDIT);
-turn(ENC.K1, -3);
-for (let r = 0; r < 4; r++) { if (r) turn(ENC.K1, 1); set(ENC.K2, 0); } // the matrix off
+turn(ENC.K1, -7);
+for (let r = 0; r < 8; r++) { if (r) turn(ENC.K1, 1); set(ENC.K2, 0); } // the matrix off
 press(BTN.HOME);
 turn(ENC.SELECT, 5); // WAVE -> CHIP
 const WAVES = ["TRI", "SAW", "PULSE", "NOISE", "TRI&SAW", "SAW&PUL", "RING", "SYNC"];

@@ -34,7 +34,7 @@ X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen
 render(4410);
 let fails = 0;
 const rows = [];
-for (let p = 0; p < 8; p++) {
+for (let p = 0; p < 24; p++) {
   if (p) { X.web_encoder(ENC_PRESETS, 1); render(2205); }
   const line = measure();
   output(1); // MOD

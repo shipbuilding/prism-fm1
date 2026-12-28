@@ -6,19 +6,19 @@
 <title>PRISM cheat sheet</title>
 <style>
 @page { size: A4 landscape; margin: 0 }
-:root { --bg: #0d0f1c; --panel: #161a2c; --line: #2a3050; --ink: #e9ebf5; --dim: #9aa0bd; --wave: #5ac8ff; --super: #ff6ebe; --va: #ffaa3c; --fm: #82ff8c; --add: #be96ff; --chip: #e6ff5a; --arp: #5affdc; --formant: #ff5f50 }
+:root { --bg: #0d0f1c; --panel: #161a2c; --line: #2a3050; --ink: #e9ebf5; --dim: #9aa0bd; --wave: #5ac8ff; --super: #ff6ebe; --va: #ffaa3c; --fm: #82ff8c; --add: #be96ff; --chip: #e6ff5a; --arp: #5affdc; --formant: #ff5f50; --pluck: #eca45c; --bell: #ffd45a; --bowed: #f45a7c; --blown: #80a4ff }
 * { box-sizing: border-box; margin: 0; padding: 0 }
 html, body { width: 297mm; height: 210mm; background: var(--bg); color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact }
-body { font: 8.1pt/1.32 Inter, "Noto Sans CJK JP", sans-serif; padding: 7mm 8mm 6mm; display: flex; flex-direction: column; gap: 3.2mm }
-body.ja { font-family: "Noto Sans CJK JP", Inter, sans-serif; font-size: 7.8pt }
+body { font: 7.35pt/1.28 Inter, "Noto Sans CJK JP", sans-serif; padding: 7mm 8mm 6mm; display: flex; flex-direction: column; gap: 3.2mm }
+body.ja { font-family: "Noto Sans CJK JP", Inter, sans-serif; font-size: 7.15pt }
 header { display: flex; align-items: flex-end; gap: 5mm; border-bottom: 1.4px solid var(--line); padding-bottom: 2.4mm }
 header h1 { font: 800 25pt/1 Inter, sans-serif; letter-spacing: .08em }
 header .sub { color: var(--dim); font-size: 9pt; padding-bottom: 1mm }
 header .bar { margin-left: auto; display: flex; height: 6mm; width: 70mm; border-radius: 1mm; overflow: hidden }
 header .bar i { flex: 1 }
 main { flex: 1; display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 3.6mm; min-height: 0 }
-.col { display: flex; flex-direction: column; gap: 2.3mm; min-height: 0 }
-section { background: var(--panel); border: 1px solid var(--line); border-radius: 2mm; padding: 1.9mm 3mm }
+.col { display: flex; flex-direction: column; gap: 2mm; min-height: 0 }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: 2mm; padding: 1.6mm 3mm }
 h2 { font: 700 8.6pt/1.1 Inter, "Noto Sans CJK JP", sans-serif; letter-spacing: .06em; color: var(--wave); margin-bottom: 1.6mm; text-transform: uppercase }
 body.ja h2 { text-transform: none; letter-spacing: .02em }
 table { width: 100%; border-collapse: collapse }
@@ -26,14 +26,15 @@ td, th { padding: .4mm 1mm .4mm 0; vertical-align: top; text-align: left }
 th { color: var(--dim); font-weight: 600; font-size: 7pt }
 tr + tr td { border-top: 1px solid #222844 }
 td.k { white-space: nowrap; font-weight: 700; width: 1%; padding-right: 2.2mm }
-kbd { font: 700 7.2pt/1 Inter, sans-serif; background: #2b3150; border: 1px solid #454d75; border-radius: .9mm; padding: .35mm 1mm; white-space: nowrap }
+kbd { font: 700 6.6pt/1 Inter, sans-serif; background: #2b3150; border: 1px solid #454d75; border-radius: .9mm; padding: .35mm 1mm; white-space: nowrap }
 .dim { color: var(--dim) }
 .sw { display: inline-block; width: 2.4mm; height: 2.4mm; border-radius: .5mm; margin-right: 1.2mm; vertical-align: -.2mm }
-.pages td { font-size: 7.3pt }
+.pages td { font-size: 6.9pt }
 .pages td.k { color: var(--chip) }
+.pages td.b { white-space: nowrap; color: var(--dim); width: 1%; padding-right: 2.2mm }
 .tags { display: flex; flex-wrap: wrap; gap: .9mm }
-.tags span { border: 1px solid var(--line); border-radius: .8mm; padding: .2mm 1.1mm; font-size: 7pt; white-space: nowrap }
-p + p, .tags + p, p + .tags { margin-top: 1.2mm }
+.tags span { border: 1px solid var(--line); border-radius: .8mm; padding: .1mm 1mm; font-size: 6.6pt; white-space: nowrap }
+p + p, .tags + p, p + .tags, table + p, ol + p { margin-top: 1.2mm }
 ol { padding-left: 4mm }
 footer { display: flex; color: var(--dim); font-size: 7pt; gap: 6mm }
 footer span:last-child { margin-left: auto }
@@ -43,7 +44,7 @@ footer span:last-child { margin-left: auto }
 <header>
   <h1>PRISM</h1>
   <div class="sub" id="sub"></div>
-  <div class="bar"><i style="background:var(--wave)"></i><i style="background:var(--super)"></i><i style="background:var(--va)"></i><i style="background:var(--fm)"></i><i style="background:var(--add)"></i><i style="background:var(--chip)"></i><i style="background:var(--arp)"></i><i style="background:var(--formant)"></i></div>
+  <div class="bar"><i style="background:var(--wave)"></i><i style="background:var(--super)"></i><i style="background:var(--va)"></i><i style="background:var(--fm)"></i><i style="background:var(--add)"></i><i style="background:var(--chip)"></i><i style="background:var(--arp)"></i><i style="background:var(--formant)"></i><i style="background:var(--pluck)"></i><i style="background:var(--bell)"></i><i style="background:var(--bowed)"></i><i style="background:var(--blown)"></i></div>
 </header>
 <main id="main"></main>
 <footer><span id="f1"></span><span id="f2"></span><span>oasi instruments · github.com/shipbuilding/prism-fm1</span></footer>
@@ -62,82 +63,97 @@ const E = [
   ['add', 'ADD', 'BRIGHT', 'ODD', T('16 harmonics; ODD: evens out', '16倍音の加算。ODDで偶数倍音を削る')],
   ['chip', 'CHIP', 'WAVE', 'COLOR', T('SID-style 8-bit: 8 waves, see below', 'SID風8bit。8種の波形（下記）')],
   ['arp', 'CHIPARP', 'WAVE', 'COLOR', T('CHIP, the chord as a 50 Hz arpeggio', 'CHIPの和音を50Hzで分散')],
-  ['formant', 'FORMANT', 'VOWEL', 'SIZE', T('vowels A E I O U; SIZE of the voice', '母音A E I O U。SIZEは声の大きさ')]
+  ['formant', 'FORMANT', 'VOWEL', 'SIZE', T('vowels A E I O U; SIZE of the voice', '母音A E I O U。SIZEは声の大きさ')],
+  ['pluck', 'PLUCK', 'DECAY', 'PICK', T('a plucked string; PICK: where', 'はじいた弦。PICKははじく位置')],
+  ['bell', 'BELL', 'DECAY', 'SPREAD', T('bells, gongs; DECAY full: rings on', '鐘や銅鑼。DECAY最大で鳴り続ける')],
+  ['bowed', 'BOWED', 'PRESS', 'POS', T('a bowed string; POS: where', '弓で弾く弦。POSは弓の位置')],
+  ['blown', 'BLOWN', 'AIR', 'TONE', T('a pipe; AIR: the breath', '笛。AIRは息の量')]
 ]
 const pages = [
-  ['HOME', 'TIMBRE', 'COLOR', 'CUTOFF', 'RESO'],
-  ['FILT', 'TYPE', 'ENV&gt;F', 'CUTOFF', 'RESO'],
-  ['ENV', 'ATTACK', 'DECAY', 'SUSTAIN', 'RELEASE'],
-  ['LFO', 'RATE', 'DEPTH', 'TARGET', 'ENV&gt;F'],
-  ['LFO2', 'SHAPE', 'KEYSYNC', 'PHASE', 'FADE'],
-  ['GLO', 'INVERT', 'WIDTH', 'GLIDE', 'DRIVE'],
-  ['FX', 'TYPE', 'TIME *', 'FEEDBK *', 'MIX'],
-  ['MTX', 'ROUTE', 'SOURCE', 'DEST', 'AMOUNT'],
-  ['ARP', 'MODE', 'RATE', 'OCTAVE', 'GATE'],
-  ['SEQ', 'TEMPO', 'LENGTH', 'GATE', 'SYNC']
+  ['HOME', 'HOME', 'TIMBRE', 'COLOR', 'CUTOFF', 'RESO'],
+  ['HOME ×2', 'FILT', 'TYPE', 'ENV&gt;F', 'CUTOFF', 'RESO'],
+  ['ENV', 'ENV', 'ATTACK', 'DECAY', 'SUSTAIN', 'RELEASE'],
+  ['ENV ×2', 'FENV', 'ATTACK', 'DECAY', 'SUSTAIN', 'RELEASE'],
+  ['LFO', 'LFO1', 'RATE', 'DEPTH', 'DEST', 'ENV&gt;F'],
+  ['LFO ×2', 'SHP1', 'SHAPE', 'KEYSYNC', 'PHASE', 'FADE'],
+  ['LFO ×3', 'LFO2', 'RATE', 'DEPTH', 'DEST', 'SHAPE'],
+  ['LFO ×4', 'SHP2', 'SHAPE', 'KEYSYNC', 'PHASE', 'FADE'],
+  ['GLO', 'GLO', 'INVERT', 'WIDTH', 'GLIDE', 'DRIVE'],
+  ['GLO ×2', 'SYS', 'OUTPUT', 'SYNC', '', ''],
+  ['GLO ×3', 'TMPO', 'LOW', 'HIGH', 'BY', 'EVERY'],
+  ['FX', 'FX', 'TYPE', '*', '*', 'MIX'],
+  ['EDIT', 'MTX', 'ROUTE', 'SOURCE', 'DEST', 'AMOUNT'],
+  ['ARP', 'ARP', 'MODE', 'RATE', 'OCTAVE', 'GATE'],
+  ['SEQ', 'SEQ', 'TEMPO', 'LENGTH', 'GATE', 'DIR'],
+  ['SEQ ×2', 'SEQ2', 'CHANCE', 'ROTATE', 'RATCHET', 'OCTAVE']
+]
+const FX = [
+  ['DELAY', 'TIME', 'FEEDBK'], ['TAPE', 'TIME', 'FEEDBK'], ['REVERB', 'PREDLY', 'DECAY'],
+  ['SHIMMER', 'OCTAVE', 'DECAY'], ['CRUSH', 'BITS', 'RATE'], ['PHASER', 'RATE', 'FEEDBK'],
+  ['CHORUS', 'RATE', 'DEPTH'], ['FLANGER', 'RATE', 'FEEDBK'], ['PAN', 'RATE', 'SHAPE']
 ]
 const col1 =
   sec(T('Buttons', 'ボタン'), rows([
-    [K('HOME'), T('HOME page; again: FILT (the filter)', 'HOMEページ。もう一度でフィルター')],
-    [K('ENV'), T('ENV page', 'ENVページ')],
-    [K('LFO'), T('LFO page; again: LFO2 (shape)', 'LFOページ。もう一度でLFO2（波形）')],
-    [K('GLO'), T('GLO page; again: OUT, LINE / MOD (+12 dB)', 'GLOページ。もう一度で出力LINE／MOD')],
-    [K('EDIT'), T('MTX: the modulation matrix', 'MTX：モジュレーションマトリックス')],
-    [K('ARP'), T('arpeggiator on (its page); on its page: off', 'アルペジエーターON（ページが開く）。ページで押すとOFF')],
-    [K('SEQ'), T('sequencer page: 1–16 steps', 'シーケンサーのページ（1〜16ステップ）')],
+    [T('pages', 'ページ'), T('HOME ENV LFO GLO FX EDIT ARP SEQ; again (×2 …): the next page', 'HOME ENV LFO GLO FX EDIT ARP SEQ。もう一度（×2…）で次のページ')],
+    [K('ARP'), T('arpeggiator on; on its page: off. SEQ stops', 'ON（SEQは止まる）。ARPページで押すとOFF')],
     [K('PLAY'), T('start / stop (blinks on the beat)', '開始／停止（拍に合わせて点滅）')],
-    [K('REC'), T('step record (stopped): keys, SEL a rest', 'ステップ録音（停止中）。鍵盤で入力、SELで休符')],
+    [K('REC'), T('step record (stopped): keys, SEL a rest', 'ステップ録音（停止中）。鍵盤で入力、SELは休符')],
     [K('SAVE'), T('save dialog (blinks: unsaved)', '保存の確認画面（点滅＝未保存）')],
     [K('FX'), T('the effect page; held: see below', 'エフェクターのページ。長押しは下記')],
     ['<kbd>OCT−</kbd> <kbd>OCT+</kbd>', T('octave ±2', 'オクターブ±2')],
     [K('SEL'), T('SHIFT (alone: nothing; a dialog: NO)', 'SHIFT（下記）。確認画面ではNO')]
   ])) +
   sec(T('Knobs on the left', '左のノブ'), rows([
-    ['SELECT', T('engine (8)', 'エンジン（8種）')],
+    ['SELECT', T('engine (12)', 'エンジン（12種）')],
     ['ALGORITHM', T('chord (16), last: POLY (4 voices)', 'コード（16種）。最後がPOLY（4ボイス）')],
-    ['PRESETS', T('preset 1–8; on SEQ: pattern 1–8', 'プリセット（SEQページではパターン）')]
+    ['PRESETS', T('preset 1–24; on SEQ: pattern 1–16', 'プリセット1〜24（SEQページではパターン1〜16）')]
   ])) +
   sec(T('Shift: hold SEL', 'SHIFT：SELを押しながら'), rows([
     [K('SEL+SAVE'), T('load the factory sound', '工場出荷時の音を読み込む')],
     [K('SEL+PRESETS'), T('(SEQ) copy the pattern', '（SEQ）パターンをコピー')],
     [K('SEL+REC'), T('empty the pattern', 'パターンを空にする')],
     [K('SEL+ARP'), T('arp LATCH on / off', 'アルペジオのLATCH ON／OFF')],
+    [K('SEL+LFO'), T('LFO1 / LFO2', 'LFO1とLFO2を行き来')],
+    [K('SEL+ENV'), T('(FENV) the same as ENV again', '（FENV）ENVと同じに戻す')],
     [K('SEL+KNOB2'), T('(ARP) the tempo', '（ARP）テンポ')],
     [K('SEL') + '+' + T('knob', 'ノブ'), T('fine: one step at a time', '微調整（1目盛りずつ）')]
   ])) +
   sec(T('Hold FX: the keys', 'FXを押しながら鍵盤'), rows([
     [T('16 white', '白鍵16個'), T('the 16 chords, UNISON–QUARTAL', 'コード16種（UNISON〜QUARTAL）')],
-    [T('black 1–8', '黒鍵1〜8'), T('patterns 1–8', 'パターン1〜8')],
+    [T('black 1–8', '黒鍵1〜8'), T('patterns 1–8 (or 9–16)', 'パターン1〜8（または9〜16）')],
     [T('black 9–11', '黒鍵9〜11'), T('POLY · ARP · LATCH on / off', 'POLY・ARP・LATCHのON／OFF')]
-  ]))
+  ])) +
+  sec(T('Chords: ALGORITHM', 'コード（ALGORITHM）'), `<div class="tags">${'UNISON OCTAVE FIFTH POWER MAJOR MINOR SUS2 SUS4 MAJ7 MIN7 DOM7 MIN9 ADD9 DIM AUG QUARTAL'.split(' ').map((c) => `<span>${c}</span>`).join('')}<span style="border-color:var(--wave);color:var(--wave)">POLY</span></div>
+  <p class="dim">${T('MONO: one key, one chord; last key wins, legato back to held keys. POLY: 4 voices, each its own envelope and filter.', 'MONO：1鍵で和音。最後に押した鍵が優先、離すと押している鍵へ戻る。POLY：4ボイス、音ごとにENVとフィルター。')}</p>`)
 const col2 =
-  sec(T('The four knobs, page by page', '4つのノブ（ページごと）'), `<table class="pages"><tr><th></th><th>KNOB1</th><th>KNOB2</th><th>KNOB3</th><th>KNOB4</th></tr>${pages.map((r) => `<tr><td class="k">${r[0]}</td>${r.slice(1).map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>
-  <p class="dim">${T('FILT TYPE: LP12 LP24 BP HP COMB · TARGET: TIMB COLR CUT PTCH · SHAPE: SINE TRI SAW+ SAW− SQUARE S&amp;H SMOOTH · ARP MODE: UP DOWN UPDN RAND ORDER · RATE 1/4–1/32 · SYNC: INT / EXT (MIDI clock) · FX TYPE: OFF DELAY REVERB SHIMMER (* REVERB: PREDLY DECAY, SHIMMER: OCTAVE DECAY)', 'FILTのTYPE：LP12 LP24 BP HP COMB ／ TARGET：TIMB COLR CUT PTCH ／ SHAPE：SINE TRI SAW+ SAW− SQUARE S&amp;H SMOOTH ／ ARPのMODE：UP DOWN UPDN RAND ORDER ／ RATE 1/4〜1/32 ／ SYNC：INT／EXT（MIDIクロック） ／ FXのTYPE：OFF DELAY REVERB SHIMMER（* REVERBはPREDLY・DECAY、SHIMMERはOCTAVE・DECAY）')}</p>`) +
+  sec(T('The four knobs, page by page', '4つのノブ（ページごと）'), `<table class="pages"><tr><th></th><th></th><th>KNOB1</th><th>KNOB2</th><th>KNOB3</th><th>KNOB4</th></tr>${pages.map((r) => `<tr><td class="b">${r[0]}</td><td class="k">${r[1]}</td>${r.slice(2).map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>
+  <p class="dim">${T('FILT TYPE: LP12 LP24 BP HP COMB LADDER · SHAPE: SINE TRI SAW+ SAW− SQUARE S&amp;H SMOOTH · SYNC: INT / EXT (MIDI clock) · BY: OFF WALK · MODE: UP DOWN UPDN RAND ORDER · DIR: FWD REV PING RAND WALK', 'FILTのTYPE：LP12 LP24 BP HP COMB LADDER ／ SHAPE：SINE TRI SAW+ SAW− SQUARE S&amp;H SMOOTH ／ SYNC：INT／EXT（MIDIクロック） ／ BY：OFF WALK ／ MODE：UP DOWN UPDN RAND ORDER ／ DIR：FWD REV PING RAND WALK')}</p>`) +
   sec(T('Engines: HOME KNOB1 / KNOB2', 'エンジン（HOMEのKNOB1／KNOB2）'), `<table>${E.map(([c, n, a, b, d]) => `<tr><td class="k"><span class="sw" style="background:var(--${c})"></span>${n}</td><td class="k">${a}</td><td class="k">${b}</td><td class="dim">${d}</td></tr>`).join('')}</table>
   <p><b>CHIP WAVE</b> <span class="dim">${T('(COLOR does)', '（COLORの働き）')}</span></p>
-  <div class="tags"><span>TRI · CRUSH</span><span>SAW · CRUSH</span><span>PULSE · WIDTH</span><span>NOISE · CRUSH</span><span>TRI&amp;SAW · CRUSH</span><span>SAW&amp;PUL · WIDTH</span><span>RING · RATIO</span><span>SYNC · RATIO</span></div>`) +
-  sec(T('Chords: ALGORITHM', 'コード（ALGORITHM）'), `<div class="tags">${'UNISON OCTAVE FIFTH POWER MAJOR MINOR SUS2 SUS4 MAJ7 MIN7 DOM7 MIN9 ADD9 DIM AUG QUARTAL'.split(' ').map((c) => `<span>${c}</span>`).join('')}<span style="border-color:var(--wave);color:var(--wave)">POLY</span></div>
-  <p class="dim">${T('MONO: one key, one chord; last key wins, legato back to held keys. POLY: 4 voices, each its own envelope and filter.', 'MONO：1鍵で和音。最後に押した鍵が優先、離すと押している鍵へレガート。POLY：4ボイス、音ごとにエンベロープとフィルター。')}</p>`)
+  <div class="tags"><span>TRI · CRUSH</span><span>SAW · CRUSH</span><span>PULSE · WIDTH</span><span>NOISE · CRUSH</span><span>TRI&amp;SAW · CRUSH</span><span>SAW&amp;PUL · WIDTH</span><span>RING · RATIO</span><span>SYNC · RATIO</span></div>`)
 const col3 =
-  sec(T('Matrix: EDIT', 'マトリックス（EDIT）'), `<p>${T('4 routes: SOURCE → DEST × AMOUNT (−64…+63), saved per preset; adds to the LFO page’s TARGET.', '4本のルート：SOURCE → DEST × AMOUNT（−64〜+63）。プリセットごとに保存。LFOページのTARGETと足し合わされる。')}</p>
-  <p class="dim">SOURCE</p><div class="tags">${'LFO S&amp;H ENV VELO KEY MODWH AFTER RAND'.split(' ').map((c) => `<span>${c}</span>`).join('')}</div>
-  <p class="dim">DEST</p><div class="tags">${'TIMBRE COLOR CUTOFF RESO PITCH AMP WIDTH LFORATE'.split(' ').map((c) => `<span>${c}</span>`).join('')}</div>`) +
-  sec(T('Save', '保存'), `<ol><li>${T('SAVE: the dialog, target P1–P8', 'SAVE：確認画面（保存先P1〜P8）')}</li><li>${T('PRESETS: another target (shows what it holds)', 'PRESETS：保存先を変える（今の中身が出る）')}</li><li>${T('SAVE again: YES · SEL: NO (15 s: NO)', 'もう一度SAVE：YES ／ SEL：NO（15秒でNO）')}</li></ol>
+  sec(T('Effects: FX KNOB2 / KNOB3 (*)', 'エフェクター（FXのKNOB2／KNOB3）'), `<div class="tags">${FX.map((f) => `<span><b>${f[0]}</b> ${f[1]} · ${f[2]}</span>`).join('')}</div>`) +
+  sec(T('Matrix: EDIT', 'マトリックス（EDIT）'), `<p>${T('8 routes: SOURCE → DEST × AMOUNT (−127…+127), saved per preset. An LFO page’s DEPTH and DEST are its first route.', '8本のルート：SOURCE → DEST × AMOUNT（−127〜+127）。プリセットごとに保存。LFOページのDEPTHとDESTは、そのLFOの最初のルート。')}</p>
+  <div class="tags"><b class="dim">SOURCE</b>${'LFO1 LFO2 S&amp;H ENV VELO KEY MODWH AFTER RAND'.split(' ').map((c) => `<span>${c}</span>`).join('')}</div>
+  <div class="tags" style="margin-top:1.2mm"><b class="dim">DEST</b>${['TIMBRE', 'COLOR', 'CUTOFF', 'RESO', 'PITCH ±12', 'VIBRATO ±2', 'AMP', 'WIDTH', 'LFO1 HZ', 'LFO2 HZ', 'FX KNOB2 / 3', 'FX MIX'].map((c) => `<span>${c}</span>`).join('')}</div>`) +
+  sec(T('Save', '保存'), `<ol><li>${T('SAVE: the dialog, target P1–P24', 'SAVE：確認画面（保存先P1〜P24）')}</li><li>${T('PRESETS: another target (shows what it holds)', 'PRESETS：保存先を変える（今の中身が出る）')}</li><li>${T('SAVE again: YES · SEL: NO (15 s: NO)', 'もう一度SAVE：YES ／ SEL：NO（15秒でNO）')}</li></ol>
   <p class="dim">${T('Unsaved (*) and PRESETS turned: SAVE? — turn again to discard, SAVE to keep.', '未保存（*）でPRESETSを回すと「SAVE?」。もう一度回すと破棄、SAVEで保存へ。')}</p>`) +
   sec(T('Sequencer & arp', 'シーケンサーとアルペジオ'), rows([
-    [T('patterns', 'パターン'), T('8; PRESETS on SEQ; while playing: at the end of the bar', '8つ。SEQページのPRESETSで選ぶ。再生中は小節の終わりで切り替え')],
+    [T('patterns', 'パターン'), T('16; PRESETS on SEQ; while playing: at the end of the pattern', '16。SEQページのPRESETSで選ぶ。再生中はパターンの終わりで切り替え')],
     [T('transpose', '移調'), T('a key while playing (from C4)', '再生中に鍵を押す（C4基準）')],
     [T('record', '録音'), T('REC, keys, SEL = rest, REC ends (16: ends)', 'REC→鍵盤、SELで休符、RECで終了（16で自動終了）')],
+    ['CHANCE', T('how likely a step sounds · ROTATE: where it starts', 'ステップが鳴る確率。ROTATEは始まる位置')],
+    ['RATCHET', T('how often 2–3 hits · OCTAVE: how often it leaps', '2〜3連打の確率。OCTAVEは±1オクターブの確率')],
+    ['TMPO', T('BY WALK: the tempo wanders from LOW to HIGH', 'BYをWALKにすると、LOW〜HIGHでテンポが揺れる')],
     ['LATCH', T('SEL+ARP; new chord after letting go replaces', 'SEL＋ARP。全部離してから弾くと入れ替わる')]
   ])) +
   sec('MIDI', rows([
     ['CC74 / CC71', T('cutoff / resonance', 'カットオフ／レゾナンス')],
-    ['CC1 · AT', T('MODWH · AFTER sources', 'マトリックスのMODWH・AFTER')],
-    ['PB', T('±2 semitones', '±2半音')],
-    [T('clock', 'クロック'), T('SEQ SYNC EXT: clock, start, stop', 'SEQのSYNC EXTでクロック・スタート・ストップ')]
+    ['CC1 · AT', T('MODWH · AFTER sources; pitch bend ±2', 'マトリックスのMODWH・AFTER。ベンドは±2半音')],
+    [T('clock', 'クロック'), T('SYS SYNC EXT: clock, start, stop', 'SYSのSYNC EXTで、クロックと開始／停止')]
   ]))
 document.getElementById('main').innerHTML = `<div class="col">${col1}</div><div class="col">${col2}</div><div class="col">${col3}</div>`
-document.getElementById('sub').textContent = T('cheat sheet · multi-engine chord voice for the M-VAVE FM-1 · v1.4', 'チートシート ・ M-VAVE FM-1用マルチエンジン・コードボイス ・ v1.4')
+document.getElementById('sub').textContent = T('cheat sheet · multi-engine chord voice for the M-VAVE FM-1 · v2.0', 'チートシート ・ M-VAVE FM-1用マルチエンジン・コードボイス ・ v2.0')
 document.getElementById('f1').textContent = T('Rescue: hold OCT− while switching on (USB rescue).', '復旧：OCT−を押しながら電源を入れるとUSBレスキュー。')
 document.getElementById('f2').textContent = T('Try it in a browser: shipbuilding.github.io/prism-fm1', 'ブラウザで試す：shipbuilding.github.io/prism-fm1')
 </script>

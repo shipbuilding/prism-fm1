@@ -1,4 +1,4 @@
-// PRISM 1.4 filter types test, through the panel:
+// PRISM 2.0 filter types test, through the panel:
 //  1. HOME again: the filter's page (TYPE ENV>F CUTOFF RESO), HOME: back; TYPE stops at both ends; SEL + knob fine
 //  2. what each type lets through: LP24 falls twice as fast as LP12, HP and BP cut the lows, COMB rings at its note
 //  3. every type, engine, resonance and cutoff, swept: no NaN, never past full scale, and silent after the note
@@ -8,7 +8,7 @@
 const fs = require("fs"), path = require("path"), zlib = require("zlib");
 const load = (p) => new WebAssembly.Module(fs.readFileSync(p));
 const NEW = load(process.argv[2]), OUT = process.argv[3] && process.argv[3] !== "-" ? process.argv[3] : 0, OLD = process.argv[4] && load(process.argv[4]);
-const SR = 44100, FULL = 32767 / 65536, T = ["LP12", "LP24", "BP", "HP", "COMB"], GLO = 7, HOME = 8, SAVE = 9, FX = 2, ENV = 4, LFO = 5, EDIT = 6;
+const SR = 44100, FULL = 32767 / 65536, T = ["LP12", "LP24", "BP", "HP", "COMB", "LADDER"], GLO = 7, HOME = 8, SAVE = 9, FX = 2, ENV = 4, LFO = 5, EDIT = 6;
 let fails = 0;
 const check = (ok, msg) => { console.log((ok ? "ok   " : "FAIL ") + msg); if (!ok) fails++; };
 function machine(mod, saved) {
@@ -47,18 +47,18 @@ const db = (x) => 20 * Math.log10(x + 1e-12);
 // 1
 {
   const m = machine(NEW);
-  m.press(HOME);
+  m.press(HOME); m.turn(2, -9);
   const cut = m.knob(2), res = m.knob(3);
   shot(m, "filter-lp12.png");
   check(m.knob(2) === cut && m.knob(3) === res, "HOME again: the filter's page");
   const lp12 = m.knob(0), pics = new Set([m.mid()]);
   m.turn(2, -3);
   check(m.knob(0) === lp12, "TYPE stops at LP12");
-  for (let t = 1; t < 5; t++) { m.turn(2, 1); pics.add(m.mid()); shot(m, `filter-${T[t].toLowerCase()}.png`); }
-  check(pics.size === 5, "a curve of its own for each of the five");
+  for (let t = 1; t < 6; t++) { m.turn(2, 1); pics.add(m.mid()); shot(m, `filter-${T[t].toLowerCase()}.png`); }
+  check(pics.size === 6, "a curve of its own for each of the six");
   const comb = m.knob(0);
   m.turn(2, 3);
-  check(m.knob(0) === comb, "and at COMB");
+  check(m.knob(0) === comb, "and at LADDER");
   const c0 = m.mid(); m.turn(4, -20);
   check(m.mid() !== c0 && m.knob(2) !== cut, "CUTOFF moves the curve");
   const c1 = m.mid(); m.cc(74, 30); m.render(8820);
@@ -76,7 +76,7 @@ function plain() {
   m.press(HOME); m.turn(2, -127); m.turn(3, -127);
   m.press(LFO); m.turn(3, -127); m.turn(5, -127);       // DEPTH, ENV>F
   m.press(GLO); m.turn(5, -127); m.turn(3, -127);        // DRIVE, WIDTH
-  m.press(EDIT); for (let r = 0; r < 4; r++) { m.turn(2, r ? 1 : -4); m.turn(3, -9); } // the matrix off
+  m.press(EDIT); for (let r = 0; r < 8; r++) { m.turn(2, r ? 1 : -8); m.turn(3, -9); } // the matrix off
   m.press(ENV); m.turn(2, -127); m.turn(4, 127); m.turn(5, -60);
   return m;
 }
@@ -89,6 +89,7 @@ function plain() {
   const slope = (a) => rel(a, 16) - rel(a, 32);
   check(slope(R[0]) > 9 && slope(R[0]) < 15, `LP12: ${slope(R[0]).toFixed(1)} dB an octave`);
   check(slope(R[1]) > 20 && slope(R[1]) < 28, `LP24: ${slope(R[1]).toFixed(1)} dB an octave`);
+  check(slope(R[5]) > 20 && slope(R[5]) < 30, `LADDER: ${slope(R[5]).toFixed(1)} dB an octave`);
   check(rel(R[2], 1) < -15 && rel(R[2], 32) < -15 && rel(R[2], 7) > -8, "BP: the middle stays, both sides go");
   check(rel(R[3], 1) < -40 && rel(R[3], 32) > -2, "HP: the lows go, the highs stay");
   const c = at(4, 64, 110), n = 30 + 64 * 16 * 629 / 64 / 256, fc = 440 * 2 ** ((n - 69) / 12);
@@ -99,7 +100,7 @@ function plain() {
 // 3
 {
   let pk = 0, bad = 0, tail = 0, where = "";
-  for (let t = 0; t < 5; t++) for (const poly of [0, 1]) {
+  for (let t = 0; t < 6; t++) for (const poly of [0, 1]) {
     const m = machine(NEW);
     m.press(FX); m.turn(2, -4);
     m.press(ENV); m.turn(5, -127);
@@ -130,8 +131,8 @@ function plain() {
   check(n.knob(0) === m.knob(0), "SAVE, a power cycle: the type is still LP24");
   const lp24 = n.knob(0);
   n.turn(6, 1);
-  const lp12 = machine(NEW); lp12.press(HOME);
-  check(n.knob(0) === lp12.knob(0) && n.knob(0) !== lp24, "the next preset: LP12");
+  const next = machine(NEW); next.turn(6, 1); next.press(HOME);
+  check(n.knob(0) === next.knob(0) && n.knob(0) !== lp24, "the next preset: its own");
 }
 // 5
 if (OLD) {

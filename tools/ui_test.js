@@ -10,23 +10,23 @@ const { SR, ENC, BTN, hz, rms, level, machine, check, done } = require("./panel.
 const FW = process.argv[2], OLD = process.argv.slice(3).find((a) => a.endsWith(".wasm")), OUT = process.argv.slice(3).find((a) => !a.endsWith(".wasm"));
 const shot = (m, n) => { if (OUT) m.shot(`${OUT}/screen-${n}.png`); };
 const MIDDLE = (m) => m.area(0, 64, 240, 148), PAGE = (m) => m.area(0, 172, 240, 194), HEAD = (m) => m.area(0, 0, 240, 62);
-const P = { magic: 0, slot: 5, out: 6, arpOn: 7, patch: 8, patchLen: 39, arp: 320, seq: 324, pat: 328, len: 456, cur: 464 };
+const P = { magic: 0, slot: 5, out: 6, arpOn: 7, patch: 8, patchLen: 64, arp: 1544, seq: 1548, pat: 1552, len: 1808, cur: 1824 };
 
 // ---- 1
 let m = machine(FW);
 const walk = (page, presses, knob, n, name) => { // from one end: how many different values in n - 1 detents, and one more changes nothing
   m.press(BTN.HOME);
   for (let i = 0; i < presses; i++) m.press(page);
-  m.fine(ENC.K1 + knob, -127);
+  if (page === BTN.SEQ) m.turn(ENC.K1 + knob, -127); else m.fine(ENC.K1 + knob, -127); // (SEQ: SEL + KNOB2 is DIR)
   const seen = new Set([m.knobs()[knob]]);
   for (let i = 1; i < n; i++) { m.X.web_encoder(ENC.K1 + knob, 1); m.render(1300); m.render(1300); seen.add(m.knobs()[knob]); }
   m.X.web_encoder(ENC.K1 + knob, 1); m.render(2205);
   const end = m.knobs()[knob];
   check(seen.size === n && seen.has(end), `${name}: ${n} choices, one a detent (${seen.size} seen, fast turning)`);
 };
-walk(BTN.LFO, 1, 2, 4, "LFO TARGET");
-walk(BTN.LFO, 2, 0, 7, "LFO2 SHAPE");
-walk(BTN.LFO, 2, 1, 2, "LFO2 KEYSYNC");
+walk(BTN.LFO, 1, 2, 13, "LFO DEST");
+walk(BTN.LFO, 2, 0, 7, "SHP1 SHAPE");
+walk(BTN.LFO, 2, 1, 2, "SHP1 KEYSYNC");
 walk(BTN.GLO, 1, 0, 4, "GLO INVERT");
 walk(BTN.ARP, 1, 2, 4, "ARP OCTAVE");
 walk(BTN.SEQ, 1, 1, 16, "SEQ LENGTH");
@@ -154,20 +154,21 @@ check(F.flat().every((v) => v === 0 || (v >= 46 && v <= 79)) && new Set(F.map(St
 // presets as 1.2 shipped them, saved: the new ones; one somebody changed: kept
 {
   const LEAD = [0,0,80,60,100,50,0,60,100,30,70,60,48,30,16,40,40,40,100,100,0,0,3,1,104,2,2,88,7,4,69,0,0,64,48,108,60,45], PAD = [2,6,90,40,70,40,80,90,100,100,30,40,16,30,16,110,0,20,118,16,0,0,1,6,24,2,1,94,3,2,76,0,0,64,112,90,110,58];
-  const was = Uint8Array.from(s);
-  was.set(LEAD, P.patch + 5 * 39); was.set(PAD, P.patch + 7 * 39); was[P.patch + 7 * 39 + 4]++; // 8: cutoff one up
-  const n = machine(FW, was); n.turn(ENC.K1, 1); n.saveSound(); n.render(SR * 3);
-  const st = n.store(), of = (x, p) => x.slice(P.patch + p * 39, P.patch + p * 39 + 39).join();
-  check(of(st, 5) === of(s, 5) && of(s, 5) !== LEAD.join(), "1.2's preset 6, never changed: the new one");
-  check(of(st, 7) === of(was, 7), "1.2's preset 8, changed: kept");
-  check([0, 1, 2, 3, 4, 5, 6, 7].every((p) => s[P.patch + p * 39] === p), "the factory presets: one an engine, in order");
+  const TAIL = [0, 0, 0, 0, 0, 0, 60, 0, 16, 0, 9, 16, 0, 0], other = [...PAD, ...TAIL]; other[5]++;
+  const v9 = (six, eight) => Uint8Array.from([0x39, 0x49, 0x52, 0x50, ...s.slice(4, 8), ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap((p) => p === 5 ? [...six, ...TAIL] : p === 7 ? [...eight, ...TAIL] : other), ...s.slice(P.arp, P.pat + 128), ...s.slice(P.len, P.len + 8), ...s.slice(P.cur, P.cur + 4)]);
+  const own8 = [...PAD]; own8[4]++; // 8: cutoff one up
+  const load = (w) => { const k = machine(FW, w); k.turn(ENC.K1, 1); k.saveSound(); k.render(SR * 3); return k.store(); };
+  const st = load(v9(LEAD, own8)), of = (x, p) => x.slice(P.patch + p * 64, P.patch + p * 64 + 64).join();
+  check(of(st, 5) === of(s, 5) && st.length === s.length, "1.2's preset 6, never changed: the new one");
+  const e8 = [...st.slice(P.patch + 7 * 64, P.patch + 8 * 64)];
+  check(e8.slice(0, 10).join() === own8.slice(0, 10).join() && e8.slice(10, 14).join() === "30,0,0,30" && e8.slice(22, 34).join() === [1, 0, 40, 1, 6, 176, 2, 1, 60, 3, 2, 24].join() && e8.slice(34, 46).every((v) => v === 0), "1.2's preset 8, changed: kept; the LFO's own DEST is route 1, its four after it");
+  check([...Array(24).keys()].every((p) => s[P.patch + p * 64] === p % 12), "the factory presets: one an engine, in order, twice");
   // 8 as the 1.3 trial had it, and as the first saves carry it over (a free triangle, no effect); then a knob off by one
   const TRIAL = [7,4,127,68,127,0,48,60,120,60,89,5,112,0,16,90,25,0,9,100,0,75,3,0,1,6,0,124,0,0,64,0,0,64,80,20,90,45];
   const FIRST = [...PAD.slice(0, 18), 27, 16, 0, 0, ...PAD.slice(22, 34), 16, 96, 64, 50];
-  const after = (snd) => { const w = Uint8Array.from(s); w.set(snd, P.patch + 7 * 39); const k = machine(FW, w); k.turn(ENC.K1, 1); k.saveSound(); k.render(SR * 3); return of(k.store(), 7); };
-  check([TRIAL, FIRST].every((x) => after(x) === of(s, 7)), "8 as the trial and the first version shipped it: the new one");
+  check([TRIAL, FIRST].every((x) => of(load(v9(LEAD, x)), 7) === of(s, 7)), "8 as the trial and the first version shipped it: the new one");
   const own = [...TRIAL]; own[3]++;
-  check(after(own) === [...own, 0].join(), "the trial's 8 with SIZE one up: somebody's own, kept");
+  check(load(v9(LEAD, own)).slice(P.patch + 7 * 64, P.patch + 7 * 64 + 31).join() === [...own.slice(0, 11), 0, 0, 0, ...own.slice(14, 22), 1, 12, 5, 3, 0, 130, 6, 0, 120].join(), "the trial's 8 with SIZE one up: somebody's own, kept");
 }
 if (OLD) {
   const o = machine(OLD);
@@ -183,15 +184,18 @@ if (OLD) {
   check(q[0].slice(0, 2).join(" ") === "60 62" && len(st, 0) === 2, "a pattern recorded in 1.1 is kept");
   check(q.slice(1).join() === F.slice(1).join() && len(st, 6) === 9, "patterns 2..8, never changed: the new ones");
   let okp = true;
-  for (let i = 0; i < 34; i++) if (i !== 2 && st[P.patch + i] !== old[8 + i]) okp = false;
+  for (let i = 0; i < 22; i++) if (![2, 11, 12].includes(i) && st[P.patch + i] !== old[8 + i]) okp = false; // (LFO's DEPTH and DEST are a route now)
   check(okp && st[8 + 2] === old[8 + 2] + 1, "preset 1, changed in 1.1, carried over as it was");
-  check(st.slice(P.patch + 39, P.patch + 8 * 39).join() === s.slice(P.patch + 39, P.patch + 8 * 39).join(), "2..8, never changed: the new ones");
-  check(st.slice(P.patch + 3 * 39, P.patch + 4 * 39).join() === s.slice(P.patch + 3 * 39, P.patch + 4 * 39).join() && st[P.patch + 3 * 39 + 2] === 20, "but 4, the factory's FM bell never changed: the new one");
+  const hear = (m) => { m.render(SR * 3); m.key(60, 1); const x = m.render(SR); m.key(60, 0); return x; };
+  const was = hear(machine(OLD, old)), now = hear(machine(FW, old)), gap = Math.abs(20 * Math.log10(rms(now) / rms(was)));
+  check(rms(was) > 0.003 && gap < 0.3, `and it is as loud as in 1.1 (${gap.toFixed(2)} dB apart)`);
+  check(st.slice(P.patch + 64, P.patch + 8 * 64).join() === s.slice(P.patch + 64, P.patch + 8 * 64).join(), "2..8, never changed: the new ones");
+  check(st.slice(P.patch + 3 * 64, P.patch + 4 * 64).join() === s.slice(P.patch + 3 * 64, P.patch + 4 * 64).join() && st[P.patch + 3 * 64 + 2] === 20, "but 4, the factory's FM bell never changed: the new one");
   const mine = Uint8Array.from(old); mine[8 + 3 * 34 + 2]++; // the same, INDEX one up: somebody's own
   const k = machine(FW, mine); k.turn(ENC.K1, 1); k.saveSound(); k.render(SR * 3);
-  check(k.store()[P.patch + 3 * 39 + 2] === 61, "an FM preset somebody changed is kept");
-  const fxOf = (x, p) => [...x.slice(P.patch + p * 39 + 34, P.patch + p * 39 + 38)].join(" ");
-  check(st[P.patch + 34] === 16, "preset 1, changed in 1.1: its effect is off");
-  check([1, 2, 3, 4, 5, 6, 7].every((p) => fxOf(st, p) === fxOf(s, p) && st[P.patch + p * 39 + 34] > 32), "2..8, still the factory's: with the factory's effects");
+  check(k.store()[P.patch + 3 * 64 + 2] === 61, "an FM preset somebody changed is kept");
+  const fxOf = (x, p) => [...x.slice(P.patch + p * 64 + 46, P.patch + p * 64 + 50)].join(" ");
+  check(st[P.patch + 46] === 16, "preset 1, changed in 1.1: its effect is off");
+  check([1, 2, 3, 4, 5, 6, 7].every((p) => fxOf(st, p) === fxOf(s, p) && st[P.patch + p * 64 + 46] > 32), "2..8, still the factory's: with the factory's effects");
 }
 done();

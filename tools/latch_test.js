@@ -53,7 +53,7 @@ dry(); turn(ENC.ALGORITHM, -9);
 set(ENC.K1, 0); set(ENC.K3, 127); set(ENC.K4, 0);
 press(BTN.ENV); set(ENC.K1, 0); set(ENC.K3, 127); set(ENC.K4, 40);
 press(BTN.LFO); set(ENC.K2, 0);
-press(BTN.EDIT); turn(ENC.K1, -3); for (let r = 0; r < 4; r++) { if (r) turn(ENC.K1, 1); set(ENC.K2, 0); }
+press(BTN.EDIT); turn(ENC.K1, -7); for (let r = 0; r < 8; r++) { if (r) turn(ENC.K1, 1); set(ENC.K2, 0); }
 press(BTN.HOME);
 
 // 1

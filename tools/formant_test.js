@@ -12,7 +12,7 @@ m.X.web_boot(); m.render(SR * 2.7);
 m.dry();
 m.turn(ENC.ALGORITHM, -16); // UNISON
 m.press(BTN.EDIT); // the matrix off: the vowel stays where the knob puts it
-for (let r = 0; r < 4; r++) { m.fine(ENC.K1, -4); m.fine(ENC.K1, r); m.fine(ENC.K2, -10); }
+for (let r = 0; r < 8; r++) { m.fine(ENC.K1, -8); m.fine(ENC.K1, r); m.fine(ENC.K2, -10); }
 m.press(BTN.LFO); m.fine(ENC.K2, -127); m.fine(ENC.K4, -127);
 m.press(BTN.ENV); m.fine(ENC.K1, -127); m.fine(ENC.K3, 127); m.fine(ENC.K4, -127); m.fine(ENC.K4, 20);
 m.press(BTN.HOME); m.fine(ENC.K3, 127); m.fine(ENC.K4, -127);

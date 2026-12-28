@@ -31,7 +31,7 @@ dry();
 // chord: QUARTAL is 15 steps from preset 1's MIN7 (9): turn ALGORITHM +6
 for (let i = 0; i < 6; i++) X.web_encoder(1, 1);
 render(441);
-const ENG = ["WAVE", "SUPER", "VA", "FM", "ADD", "CHIP", "CHIPARP", "FORMANT"];
+const ENG = ["WAVE", "SUPER", "VA", "FM", "ADD", "CHIP", "CHIPARP", "FORMANT", "PLUCK", "BELL", "BOWED", "BLOWN"];
 for (let e = 0; e < ENG.length; e++) {
   for (const res of [0, 127]) {
     cc(71, res);

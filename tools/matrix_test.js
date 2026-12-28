@@ -1,6 +1,6 @@
 // PRISM modulation matrix test, through the panel as a player would set it up:
 //  1. MODWH -> PITCH +63: the pitch rises by 11.8 semitones at full mod wheel
-//  2. MODWH -> AMP -64: full mod wheel silences the sound
+//  2. MODWH -> AMP -127: full mod wheel silences the sound
 //  3. MODWH -> CUTOFF: full mod wheel makes a dark saw bright
 //  4. ENV -> TIMBRE on WAVE: the wavetable moves while the envelope decays
 //  5. every source x destination, both signs, every engine: no NaN, nothing past full scale, silence after release
@@ -49,12 +49,11 @@ turn(ENC.K1, -127); turn(ENC.K3, 127); turn(ENC.K4, -127);
 press(BTN.LFO); turn(ENC.K2, -127);
 // the matrix page: route 1 MODWH -> PITCH +63, routes 2 and 3 off
 press(BTN.EDIT);
-turn(ENC.K2, 3); // ENV (3) -> MODWH (6)
+turn(ENC.K1, -7); turn(ENC.K2, -10); turn(ENC.K2, 7); turn(ENC.K3, -13); // MODWH
 turn(ENC.K3, 4); // TIMBRE (0) -> PITCH (4)
-turn(ENC.K4, 127); // amount +63
-turn(ENC.K1, 1); turn(ENC.K2, -10); // route 2 off
-turn(ENC.K1, 1); turn(ENC.K2, -10); // route 3 off
-turn(ENC.K1, -2); // back to route 1, for the screenshot
+turn(ENC.K4, 254); // amount +127
+for (let r = 1; r < 8; r++) { turn(ENC.K1, 1); turn(ENC.K2, -10); } // the others off
+turn(ENC.K1, -7); // back to route 1, for the screenshot
 if (process.argv[3]) shot(process.argv[3]);
 
 // 1. pitch
@@ -63,23 +62,23 @@ const f0 = freq(render(SR));
 modwh(127); render(SR / 4);
 const f1 = freq(render(SR));
 off(69); modwh(0); render(SR * 2);
-const want = 440 * 2 ** (((32766 * 63) >> 6) * 12 / 128 / 256 / 12);
+const want = 440 * 2 ** (((32766 * 127) >> 7) * 12 / 128 / 256 / 12);
 check(Math.abs(f0 - 440) < 0.5, `MODWH->PITCH, wheel 0: ${f0.toFixed(2)} Hz (440)`);
-check(Math.abs(1200 * Math.log2(f1 / want)) < 5, `MODWH->PITCH, wheel 127: ${f1.toFixed(2)} Hz (${want.toFixed(2)}, +11.8 semitones)`);
+check(Math.abs(1200 * Math.log2(f1 / want)) < 5, `MODWH->PITCH, wheel 127: ${f1.toFixed(2)} Hz (${want.toFixed(2)}, +11.9 semitones)`);
 
-// 2. amp: route 1 -> AMP, amount -64
-turn(ENC.K3, 1); // PITCH (4) -> AMP (5)
-turn(ENC.K4, -127); // -64
+// 2. amp: route 1 -> AMP, amount -127
+turn(ENC.K3, 2); // PITCH (4) -> AMP (5)
+turn(ENC.K4, -254); // -127
 on(69); render(SR / 2);
 const a0 = rms(render(SR / 2));
 modwh(127); render(SR / 10);
 const a1 = rms(render(SR / 2));
 off(69); modwh(0); render(SR * 2);
-check(a0 > 0.01 && a1 < a0 / 100, `MODWH->AMP -64: rms ${a0.toFixed(4)} -> ${a1.toFixed(6)}`);
+check(a0 > 0.01 && a1 < a0 / 100, `MODWH->AMP -127: rms ${a0.toFixed(4)} -> ${a1.toFixed(6)}`);
 
 // 3. cutoff on a dark saw: VA, cutoff 20, route 1 MODWH -> CUTOFF +63
-turn(ENC.K3, -3); // AMP (5) -> CUTOFF (2)
-turn(ENC.K4, 127);
+turn(ENC.K3, -4); // AMP -> CUTOFF
+turn(ENC.K4, 254);
 turn(ENC.SELECT, 2); // WAVE -> VA
 press(BTN.HOME); turn(ENC.K3, -107); // cutoff 20
 on(45); render(SR / 2);
@@ -101,15 +100,15 @@ check(Math.abs(be - bl) / bl > 0.1, `ENV->MORPH: the timbre moves as the envelop
 
 // 5. every route on every engine
 press(BTN.EDIT);
-turn(ENC.K1, -3); turn(ENC.K2, -10); turn(ENC.K3, -10); // route 1: OFF -> TIMBRE
+turn(ENC.K1, -7); turn(ENC.K2, -10); turn(ENC.K3, -13); // route 1: OFF -> TIMBRE
 let bad = 0, worst = 0, n = 0;
 for (let e = 0; e < 8; e++) {
   for (let s = 1; s < 9; s++) {
-    for (let d = 0; d < 8; d++) {
+    for (let d = 0; d < 13; d++) {
       for (const amt of [127, 0]) {
         turn(ENC.K2, -10); turn(ENC.K2, s);
-        turn(ENC.K3, -10); turn(ENC.K3, d);
-        turn(ENC.K4, amt ? 127 : -127);
+        turn(ENC.K3, -13); turn(ENC.K3, d);
+        turn(ENC.K4, amt ? 254 : -254);
         modwh(127); X.web_midi_in(0xd0, 127, 0);
         on(48 + ((s * 7 + d) % 36));
         const a = render(4410);
@@ -124,7 +123,7 @@ for (let e = 0; e < 8; e++) {
   }
   turn(ENC.SELECT, 1);
 }
-check(bad === 0 && worst <= FULL * 1.0001, `${n} routes (8 sources x 8 destinations x 2 signs x 8 engines): no NaN, no sound after release, peak ${(20 * Math.log10(worst / FULL)).toFixed(1)} dBFS`);
+check(bad === 0 && worst <= FULL * 1.0001, `${n} routes (8 sources x 13 destinations x 2 signs x 8 engines): no NaN, no sound after release, peak ${(20 * Math.log10(worst / FULL)).toFixed(1)} dBFS`);
 console.log(fails ? `${fails} FAILED` : "ALL PASSED");
 
 function shot(file) {

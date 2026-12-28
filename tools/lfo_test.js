@@ -54,8 +54,8 @@ function plain() { // a plain sine, LFO -> AMP +63 (route 1), the LFO at ~1 Hz, 
   press(BTN.ENV); set(ENC.K1, 0); set(ENC.K3, 127); // attack 0, sustain full
   press(BTN.LFO); set(ENC.K1, 60); set(ENC.K2, 0); // RATE 60 (~1 Hz), no DEPTH on its own target
   press(BTN.EDIT);
-  turn(ENC.K1, -3); set(ENC.K2, 1); set(ENC.K3, 5); set(ENC.K4, 127); // route 1: LFO -> AMP +63
-  for (let r = 1; r < 4; r++) { turn(ENC.K1, 1); set(ENC.K2, 0); } // routes 2..4 off
+  turn(ENC.K1, -7); set(ENC.K2, 1); set(ENC.K3, 6); turn(ENC.K4, 254); // route 1: LFO -> AMP +127
+  for (let r = 1; r < 8; r++) { turn(ENC.K1, 1); set(ENC.K2, 0); } // routes 2..4 off
   press(BTN.LFO); press(BTN.LFO); // the LFO2 page
 }
 

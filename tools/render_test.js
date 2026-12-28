@@ -77,7 +77,7 @@ X.web_boot(); render(Math.round(44100 * 2.6)); // past the start screen
 render(SR / 10);
 png(path.join(outDir, "screen-boot.png"));
 const report = {};
-for (let p = 0; p < 8; p++) {
+for (let p = 0; p < 24; p++) {
   if (p) { X.web_encoder(ENC_PRESETS, 1); render(SR / 20); }
   const key = KEY_C4;
   X.web_keys(1 << key);

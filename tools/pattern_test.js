@@ -83,7 +83,7 @@ turn(ENC.K1, -127); turn(ENC.K3, 127); turn(ENC.K4, -127);
 press(BTN.ENV); turn(ENC.K1, -127); turn(ENC.K3, 127); turn(ENC.K4, -60);
 press(BTN.LFO); turn(ENC.K2, -127);
 press(BTN.EDIT);
-for (let r = 0; r < 4; r++) { turn(ENC.K1, r === 0 ? -3 : 1); turn(ENC.K2, -10); }
+for (let r = 0; r < 8; r++) { turn(ENC.K1, r === 0 ? -7 : 1); turn(ENC.K2, -10); }
 press(BTN.HOME);
 press(9); press(9); // SAVE, YES: the sine into preset 1, so no warning gets in the way
 
@@ -92,8 +92,8 @@ press(BTN.SEQ);
 turn(ENC.PRESETS, 1); // pattern 2
 check(engineIsWave(), "on the SEQ page PRESETS leaves the preset alone (still WAVE)");
 tap(BTN.PLAY);
-let n = steps(P2.length);
-check(n.join(" ") === P2.join(" "), `pattern 2 plays: ${n.join(" ")}`);
+let n = steps(P2.length + 1); // (and the first again: into the next round)
+check(n.join(" ") === [...P2, P2[0]].join(" "), `pattern 2 plays: ${n.join(" ")}`);
 
 // 2
 X.web_encoder(ENC.PRESETS, 1); // ask for pattern 3 while 2 plays (no pause: the steps stay in line)
@@ -111,7 +111,7 @@ check(ok, `pattern 3 waits for the end of 2: ${tail2.length} more steps of 2, th
 tap(BTN.PLAY); render(SR);
 
 // 3: pattern 3 is 4 steps long; pattern 1 stays 14
-turn(ENC.K2, -15); turn(ENC.K2, 3); // LENGTH: 1, then 4 steps, one a detent
+X.web_encoder(ENC.K2, -15); render(2205); X.web_encoder(ENC.K2, 3); render(2205); // LENGTH: 1, then 4 steps, one a detent
 tap(BTN.PLAY);
 n = steps(8);
 tap(BTN.PLAY); render(SR);

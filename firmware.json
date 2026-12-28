@@ -1,7 +1,7 @@
 {
   "name": "PRISM",
-  "version": "1.4",
-  "identity": "FM-1_42",
+  "version": "2.0",
+  "identity": "FM-1_44",
   "options": {
     "usb_audio": false,
     "trs_midi": true,

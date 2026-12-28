@@ -73,16 +73,16 @@ function trace() { // the middle of the coloured column in each x, and how tall 
   return { mids, tall, lows, highs };
 }
 const crossings = (m) => { let n = 0, last = 0; for (const v of m) { const s = Math.sign(v - 112); if (s && last && s !== last) n++; if (s) last = s; } return n; }; // (a column right on the line keeps the side it came from)
-press(BTN.LFO); turn(ENC.K1, -127); turn(ENC.K1, 60); press(BTN.LFO); // RATE 60 (~1 Hz), back to LFO2
+press(BTN.LFO); press(BTN.LFO); press(BTN.LFO); turn(ENC.K1, -127); turn(ENC.K1, 60); press(BTN.LFO); // RATE 60 (~1 Hz), back to LFO2
 render(SR * 2.2);
 const slow = crossings(trace().mids);
 shot("screen-lfo2-1hz.png");
-press(BTN.LFO); turn(ENC.K1, 20); press(BTN.LFO); // RATE 80 (~3.2 Hz)
+press(BTN.LFO); press(BTN.LFO); press(BTN.LFO); turn(ENC.K1, 20); press(BTN.LFO); // RATE 80 (~3.2 Hz)
 render(SR * 2.2);
 const fast = crossings(trace().mids);
 shot("screen-lfo2-3hz.png");
 check(slow >= 3 && slow <= 5 && fast >= 11 && fast <= 15, `the time axis: ~1 Hz crosses the middle ${slow} times in 2 s (4 for 2 cycles), ~3.2 Hz ${fast} times (13)`);
-press(BTN.LFO); turn(ENC.K1, 40); press(BTN.LFO); // RATE 120 (~33 Hz): too fast for a pixel, a band
+press(BTN.LFO); press(BTN.LFO); press(BTN.LFO); turn(ENC.K1, 40); press(BTN.LFO); // RATE 120 (~33 Hz): too fast for a pixel, a band
 render(SR * 2.2);
 // every 4 pixels (36 ms, more than a cycle) cover the whole swing: no slow wave that isn't there
 const tr = trace();

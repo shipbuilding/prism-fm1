@@ -70,7 +70,7 @@ turn(ENC.K1, -127); turn(ENC.K3, 127); turn(ENC.K4, -127);
 press(BTN.ENV); turn(ENC.K1, -127); turn(ENC.K3, 127); turn(ENC.K4, -60); // attack 0, sustain 127, release ~quick
 press(BTN.LFO); turn(ENC.K2, -127);
 press(BTN.EDIT);
-for (let r = 0; r < 4; r++) { turn(ENC.K1, r === 0 ? -3 : 1); turn(ENC.K2, -10); }
+for (let r = 0; r < 8; r++) { turn(ENC.K1, r === 0 ? -7 : 1); turn(ENC.K2, -10); }
 press(BTN.HOME);
 
 // ---- 1. POLY: ALGORITHM to the end of the list
@@ -156,8 +156,9 @@ render(SR);
 check(notes.join(" ") === "60 64 67 0 60 64 67 0", `REC: 4 steps recorded and played: ${notes.join(" ")}`);
 
 // ---- 5. external clock: SYNC EXT, 24 ticks a beat at 150 BPM from MIDI, START: a step every 6 ticks
+press(BTN.GLO); press(BTN.GLO);
+turn(ENC.K2, 1); // SYNC: EXT
 press(BTN.SEQ);
-turn(ENC.K4, 127); // SYNC: EXT
 render(4410);
 const tickFrames = (SR * 60) / 150 / 24;
 let ticks = [], acc = 0;
@@ -174,7 +175,7 @@ const all = Float32Array.from(ext.flatMap((b) => Array.from(b)));
 const stepLen = tickFrames * 6, en = [];
 for (let i = 0; i < 16; i++) en.push(pitch(all.subarray(Math.round(i * stepLen + 400), Math.round(i * stepLen + 2800))));
 check(en.join(" ") === "60 64 67 0 60 64 67 0 60 64 67 0 60 64 67 0", `SEQ on MIDI clock (150 BPM): ${en.join(" ")}`);
-turn(ENC.K4, -127); // SYNC: INT
+press(BTN.GLO); press(BTN.GLO); turn(ENC.K2, -1); // SYNC: INT
 
 // ---- 6. the scope follows the LFO on MORPH
 factory(); dry(); // the factory sound: LFO -> MORPH depth 30

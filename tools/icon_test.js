@@ -6,7 +6,7 @@ const { machine, SR, ENC, BTN } = require("./panel.js");
 const [FW, OUT] = process.argv.slice(2);
 let fails = 0;
 const check = (ok, msg) => { console.log(ok ? "ok  " : "FAIL", msg); if (!ok) fails++; };
-const NAMES = ["WAVE", "SUPER", "VA", "FM", "ADD", "CHIP", "CHIPARP", "FORMANT"];
+const NAMES = ["WAVE", "SUPER", "VA", "FM", "ADD", "CHIP", "CHIPARP", "FORMANT", "PLUCK", "BELL", "BOWED", "BLOWN"];
 const m = machine(FW);
 m.X.web_boot(); m.render(SR * 2.7);
 const pic = () => m.area(88, 67, 152, 131);
@@ -17,7 +17,7 @@ const shot = (n) => OUT && m.shot(path.join(OUT, n + ".png"));
 
 check(icon(), "after the start screen: an icon");
 const seen = [];
-for (let e = 0; e < 8; e++) {
+for (let e = 0; e < 12; e++) {
   const f = frames(2);
   check(icon() && f.size >= 2 && f.size <= (e === 7 ? 10 : 3), `${NAMES[e]}: an icon that moves (${f.size} pictures)`);
   seen.push(f); shot(`icon-${e}-${NAMES[e]}`);
@@ -30,7 +30,7 @@ for (let e = 0; e < 8; e++) {
   m.turn(ENC.SELECT, 1);
 }
 check(new Set(seen.flatMap((s) => [...s])).size === seen.reduce((n, s) => n + s.size, 0), "every engine has its own");
-m.turn(ENC.K1, 1);
+m.turn(ENC.K1, 1); // (WAVE again)
 check(!icon(), "TIMBRE turned in silence: the waveform");
 m.render(SR); check(!icon(), "for a while");
 m.render(SR); check(icon(), "then the icon");

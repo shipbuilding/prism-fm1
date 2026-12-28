@@ -1,22 +1,43 @@
 # Changes
 
-## 1.4
+## 2.0
 
-PRISM 1.4 adds a choice of five filters, and lets you change the tempo from the ARP page.
+PRISM 2.0 is the biggest update so far: four new engines, a second LFO, six filters, six more effects, and a sequencer that can play a pattern differently every time round.
 
-### New
-- **Five filter types:** press `HOME` again for the filter's page (FILT), and pick with KNOB1.
-  - **LP12:** the filter PRISM always had, 12 dB an octave.
-  - **LP24:** twice as steep, with a resonance you hear from the middle of the knob on.
-  - **BP** and **HP:** band-pass and high-pass.
-  - **COMB:** a ringing, tuned echo. CUTOFF is its pitch, RESO how long it rings.
-- **The filter's curve on the screen:** it moves as you turn CUTOFF and RESO. ENV>F is on the same page.
-- **Tempo on the ARP page:** the BPM is shown under RATE. Hold `SEL` and turn KNOB2 to change it.
+**Before you update:** your own presets and patterns are kept, but once 2.0 has saved, 1.3 and older can't read that data any more. Going back, they start from their factory settings.
+
+### New sounds
+- **Four engines, twelve in all:** PLUCK (a string), BELL (bells and gongs), BOWED (a bow on a string) and BLOWN (a pipe). Each has its own character on the screen.
+- **24 factory presets:** 1–12 are one for each engine, 13–24 show off the effects, the matrix and the filter's envelope.
+
+### Filter
+- **Six types:** LP12, LP24, BP, HP, COMB and LADDER. Press `HOME` again for the page, which draws the filter's curve as it moves.
+- **An envelope of its own:** press `ENV` again. Until you turn a knob there, it does the same as ENV.
+
+### Modulation
+- **A second LFO:** press `LFO` to step through LFO1, its shape, LFO2 and its shape. `SEL` + `LFO` jumps between the two.
+- **Eight routes in the matrix**, up from four, with finer amounts (−127 to +127). New destinations: VIBRATO, the LFOs' rates and the effect's knobs.
+
+### Effects
+- **Six more, nine in all:** TAPE, CRUSH, PHASER, CHORUS, FLANGER and PAN join DELAY, REVERB and SHIMMER.
+
+### Sequencer and tempo
+- **16 patterns**, up from 8. The new ones never play the same way twice.
+- **DIR:** forwards, backwards, there and back, random, or a walk.
+- **CHANCE, ROTATE, RATCHET, OCTAVE:** press `SEQ` again. Steps that sometimes stay silent, start elsewhere, repeat fast or leap an octave.
+- **A tempo that wanders:** press `GLO` three times, and set BY to WALK.
+- **Tempo on the ARP page:** hold `SEL` and turn KNOB2.
+
+### Changed
+- **SYNC (INT / EXT) has moved** from the SEQ page to `GLO` twice, KNOB2. DIR has taken its place.
+- **ARP and SEQ no longer run together:** the one you start last plays.
+- The LFO's TARGET is now DEST, with the same list as the matrix. PTCH is called VIBRATO there.
+
+### Fixed
+- The first step after `PLAY` was about 20 ms short.
 
 ### Your data
-Your presets, patterns and settings are kept. Every preset stays on LP12, so it sounds as it did; the type is saved with each preset.
-
-**Going back to 1.3:** 1.3 can't read what 1.4 has saved, and starts from its factory settings.
+Presets and patterns you changed are kept. Presets you never touched become the new factory ones. To keep one of the old sounds, change it a little and save it before you update.
 
 [Cheat sheet](https://github.com/shipbuilding/prism-fm1/blob/main/docs/cheatsheet.pdf) · [Try it in a browser](https://shipbuilding.github.io/prism-fm1/)
 
@@ -24,21 +45,42 @@ Your presets, patterns and settings are kept. Every preset stays on LP12, so it 
 
 ### 日本語
 
-PRISM 1.4では、フィルターを5種類から選べるようになりました。ARPのページからテンポも変えられます。
+PRISM 2.0は、これまでで最大の更新です。4つの新しい音源、2つ目のLFO、6種類のフィルター、6つの新しいエフェクターが加わり、シーケンサーは同じパターンを毎回違うように演奏できるようになりました。
 
-### 追加
-- **5種類のフィルター：** `HOME`をもう一度押すとフィルターのページ（FILT）が開き、KNOB1で選べます。
-  - **LP12：** これまでと同じフィルターです（12dB/oct）。
-  - **LP24：** 2倍の急さで高音を削ります。レゾナンスはノブの途中からはっきり効きます。
-  - **BP、HP：** バンドパスとハイパスです。
-  - **COMB：** 音程のある響きを付けます。CUTOFFで響きの高さ、RESOで長さが変わります。
-- **フィルターのカーブ表示：** CUTOFFとRESOを回すと、画面のカーブも動きます。ENV>Fも同じページにあります。
-- **ARPのページでテンポを変更：** RATEの下にBPMが出ます。`SEL`を押しながらKNOB2を回すと変わります。
+**更新の前に：** 自分で作ったプリセットとパターンはそのまま残ります。ただし、2.0で一度保存すると、1.3以前ではそのデータを読めません。1.3以前に戻した場合は、出荷時の設定から始まります。
+
+### 新しい音
+- **音源を4つ追加（全部で12）：** PLUCK（はじいた弦）、BELL（鐘や銅鑼）、BOWED（弓で弾く弦）、BLOWN（笛）。それぞれに画面のキャラクターがいます。
+- **出荷時のプリセットが24個に：** 1〜12は音源1つに1つずつ、13〜24はエフェクター、マトリックス、フィルターのエンベロープを使った音です。
+
+### フィルター
+- **6種類から選択：** LP12、LP24、BP、HP、COMB、LADDER。`HOME`をもう一度押すとページが開き、フィルターのカーブが動く様子も見えます。
+- **フィルター専用のエンベロープ：** `ENV`をもう一度押すと開きます。ノブを回すまでは、ENVと同じ動きです。
+
+### モジュレーション
+- **2つ目のLFO：** `LFO`を押すたびに、LFO1、その波形、LFO2、その波形と切り替わります。`SEL`＋`LFO`で2つのLFOを行き来できます。
+- **マトリックスのルートが4本から8本に：** 量も−127〜+127と細かくなりました。行き先にVIBRATO、LFOの速さ、エフェクターのノブが加わりました。
+
+### エフェクター
+- **6つ追加（全部で9）：** DELAY、REVERB、SHIMMERに、TAPE、CRUSH、PHASER、CHORUS、FLANGER、PANが加わりました。
+
+### シーケンサーとテンポ
+- **パターンが8つから16に：** 新しい8つは、毎回違って聞こえます。
+- **DIR：** 前へ、逆、往復、ランダム、散歩するような進み方から選べます。
+- **CHANCE、ROTATE、RATCHET、OCTAVE：** `SEQ`をもう一度押すと開きます。ときどき鳴らない、始まる位置をずらす、連打する、オクターブ跳ぶ、といった変化を付けられます。
+- **揺れるテンポ：** `GLO`を3回押し、BYをWALKにします。
+- **ARPのページでテンポを変更：** `SEL`を押しながらKNOB2を回します。
+
+### 変更
+- **SYNC（INT／EXT）の場所が変わりました。** SEQのページから、`GLO`を2回押したページのKNOB2に移りました。元の場所はDIRになりました。
+- **ARPとSEQは同時に動かなくなりました。** あとから始めたほうが鳴ります。
+- LFOのTARGETはDESTになり、マトリックスと同じ一覧から選べます。以前のPTCHは、VIBRATOという名前になりました。
+
+### 修正
+- `PLAY`の直後の1ステップ目が、約20ミリ秒短くなる不具合を直しました。
 
 ### 保存データ
-プリセット、パターン、設定はそのまま残ります。これまでのプリセットはLP12のままなので、音は変わりません。フィルターの種類はプリセットごとに保存されます。
-
-**1.3に戻す場合：** 1.4で保存したデータは1.3では読めず、出荷時の設定から始まります。
+自分で変えたプリセットとパターンはそのまま残ります。出荷時のままのプリセットは新しい音に替わります。前の音を残したいときは、更新の前に少しだけ変えて保存してください。
 
 [チートシート](https://github.com/shipbuilding/prism-fm1/blob/main/docs/cheatsheet_ja.pdf) ・ [ブラウザで試す](https://shipbuilding.github.io/prism-fm1/)
 

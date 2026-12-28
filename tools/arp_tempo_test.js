@@ -1,4 +1,4 @@
-// PRISM 1.4: the tempo on the ARP page
+// PRISM 2.0: the tempo on the ARP page
 //  1. SEL + KNOB2 is the TEMPO of the SEQ page; RATE stays; KNOB2 alone is RATE and leaves the tempo
 //  2. the arpeggio follows: twice the tempo, twice the notes
 //  3. the display: TEMPO while SEL is held, RATE and the tempo after; the same on entering the page
@@ -9,7 +9,7 @@
 const { SR, ENC, BTN, hz, level, machine, check, done } = require("./panel.js");
 const FW = process.argv[2], OUT = process.argv[3];
 const shot = (m, n) => { if (OUT) m.shot(`${OUT}/arp-${n}.png`); };
-const P = { arpOn: 7, arp: 320, seq: 324, pat: 328 };
+const P = { arpOn: 7, arp: 1544, seq: 1548, pat: 1552 };
 const flush = (m) => { m.render(SR * 12); return m.store(); };
 const bpm = (v) => 40 + Math.floor((v * 200) / 127);
 const selTurn = (m, e, n) => { m.hold(BTN.SEL, 1); m.turn(e, n); m.hold(BTN.SEL, 0); };
@@ -64,7 +64,7 @@ check(Math.abs(slow - want[0]) <= 2 && Math.abs(fast - want[1]) <= 3, `6 s of 1/
 
 // 4
 m = machine(FW);
-m.press(BTN.SEQ); m.fine(ENC.K4, 1);
+m.press(BTN.GLO); m.press(BTN.GLO); m.fine(ENC.K2, 1);
 m.press(BTN.ARP);
 s = flush(m);
 shot(m, "5-ext");

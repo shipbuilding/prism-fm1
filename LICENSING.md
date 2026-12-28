@@ -43,6 +43,10 @@ terms (FM-1 devices only), as `platform/mvave/LICENSE.md` and `platform/mvave/TH
 and `bridge.h` are foma's; `tools/mvpack.py` is a Python port of fm1_open's `sdk/Package.cs` (MIT, kagaimiq and
 M-VAVE).
 
+PRISM's PLUCK, BELL, BOWED and BLOWN engines (`src/main.c`) are reworked from four models in
+[pichenettes/eurorack](https://github.com/pichenettes/eurorack) (`braids/digital_oscillator.cc`): Copyright 2012 Emilie
+Gillet, MIT. The notice is in `src/main.c`, above their code. Their author has no part in this firmware.
+
 ## Third-party material
 
 | What                                                                                      | Licence     | Where                                           |
