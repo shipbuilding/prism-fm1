@@ -5,7 +5,7 @@
 **Eight synth engines for the M-VAVE FM-1**, inspired by the synthesis behind legendary 80s and 90s synths:
 wavetable, supersaw, virtual analog, FM, additive, 8-bit chip, chip arp and a formant voice that talks. Each has its
 own pixel character on the screen. Play a chord of up to four notes with one key, or switch to POLY for a 4-voice
-polysynth. A filter of five types (LP12, LP24, BP, HP, COMB), an ADSR, an LFO with seven shapes, a 4-route modulation matrix, an arpeggiator with
+polysynth. A resonant filter, an ADSR, an LFO with seven shapes, a 4-route modulation matrix, an arpeggiator with
 latch, a 16-step sequencer with 8 patterns and an effect (delay, reverb or shimmer). Eight presets, kept in flash.
 
 Inspired by the ALM Busy Circuits MCO MkII (not affiliated with ALM).
@@ -18,7 +18,7 @@ By **oasi instruments**. Made with [foma](https://github.com/konsumer/foma) on F
 - **Japanese manual**: [README_ja.md](README_ja.md)
 - **Cheat sheet** (one A4 page): [PNG](docs/cheatsheet.png) · [PDF](docs/cheatsheet.pdf) · Japanese: [PNG](docs/cheatsheet_ja.png) · [PDF](docs/cheatsheet_ja.pdf)
 
-Version **1.4**. Installing firmware is at your own risk.
+Version **1.3**. Installing firmware is at your own risk.
 
 ## The start screen
 
@@ -61,7 +61,6 @@ AUG, QUARTAL, and last **POLY**.
 | Button             | Page | KNOB1   | KNOB2   | KNOB3   | KNOB4   |
 | ------------------ | ---- | ------- | ------- | ------- | ------- |
 | HOME               | HOME | (engine) | (engine) | CUTOFF | RESO   |
-| HOME again         | FILT | TYPE (LP12 LP24 BP HP COMB) | ENV>F | CUTOFF | RESO |
 | ENV                | ENV  | ATTACK  | DECAY   | SUSTAIN | RELEASE |
 | LFO                | LFO  | RATE    | DEPTH   | TARGET (TIMB COLR CUT PTCH) | ENV>F (envelope to cutoff) |
 | LFO again          | LFO2 | SHAPE   | KEYSYNC (FREE KEY) | PHASE | FADE |
@@ -75,17 +74,11 @@ AUG, QUARTAL, and last **POLY**.
 The middle of the screen follows the page: the engine's icon, moving a little, and while a note
 sounds (or KNOB1 / KNOB2 turns) its waveform as the modulation moves it (HOME, GLO, ARP), the
 envelope's shape and the level of the note playing (ENV), the LFO over the last 2 seconds (LFO, LFO2), the matrix's
-four routes (MTX), the 16 steps (SEQ), the filter's curve (FILT), the effect's tail (FX). Two dots under a tab: its button has a second page.
+four routes (MTX), the 16 steps (SEQ), the effect's tail (FX). Two dots under a tab: its button has a second page.
 
 A knob that picks from a list (a shape, a target, a chip wave, a length) moves one choice a detent, however fast. The
 others go faster when turned faster; with `SEL` held, one a detent.
 
-- **Filter** (HOME again), kept with the preset. CUTOFF, RESO and ENV>F are the same ones as on HOME and LFO.
-  - **LP12**: low-pass, 12 dB an octave, the filter PRISM always had. RESO comes in near the end of the knob.
-  - **LP24**: low-pass, twice as steep; RESO is heard from the middle of the knob on.
-  - **BP**: band-pass, only what is around CUTOFF.
-  - **HP**: high-pass, 24 dB an octave, takes the lows out.
-  - **COMB**: a short echo tuned by CUTOFF (46 Hz to 4.2 kHz); RESO is how long it rings, up to a string-like tone.
 - **LFO**: SINE, TRI, SAW+, SAW−, SQUARE, S&H, SMOOTH. KEYSYNC KEY starts it from PHASE with each note; FADE brings it
   in after the note's start, per voice (delayed vibrato).
 - **Matrix**: four routes. Sources LFO, S&H, ENV, VELO, KEY, MODWH, AFTER, RAND. Destinations TIMBRE, COLOR, CUTOFF,
@@ -108,8 +101,7 @@ others go faster when turned faster; with `SEL` held, one a detent.
 ## Arpeggiator and sequencer
 
 - **ARP** turns the arpeggiator on (and opens its page; on its page it turns it off). UP, DOWN, UPDN, RAND, ORDER;
-  1/4 to 1/32 with triplets; 1–4 octaves. The tempo is under RATE; `SEL` + `KNOB2` changes it (the same TEMPO as on
-  the SEQ page). In MONO each step is the chord; in POLY each step has its own voice.
+  1/4 to 1/32 with triplets; 1–4 octaves. In MONO each step is the chord; in POLY each step has its own voice.
 - **LATCH** (`SEL` + `ARP`): the notes play on after the keys are let go. A new chord after letting go of all
   replaces them; a key added while others are held joins.
 - **SEQ**: 1–16 steps, 8 patterns. On the SEQ page `PRESETS` picks the pattern: at once when stopped, at the end of the
@@ -134,8 +126,7 @@ turn drops the changes, `SAVE` saves them.
 | PRESETS (SEQ)   | copy the pattern to another (it asks, PRESETS picks where to) |
 | REC             | empty the pattern (it asks)                                   |
 | ARP             | LATCH on or off                                               |
-| KNOB2 (ARP)     | the tempo, 40–240 BPM                                         |
-| any other knob  | fine: one a detent, however fast                              |
+| a knob          | fine: one a detent, however fast                              |
 
 ## Output level, octave, MIDI
 
@@ -185,7 +176,7 @@ Coming from 1.1 or older, patterns you changed are kept; the ones you never touc
 - **Flash chip**: both the first units' Puya P25Q80 (`0x856014`) and the newer UC25HQ80 (`0xB36014`) are accepted.
 - **Saved data**: PRISM keeps its presets, patterns and settings in the settings area of Felucca's flash layout. Other
   firmwares that use the same area may overwrite PRISM's saved data, and PRISM theirs: back up what you want to keep
-  before you switch. 1.4 reads what every earlier version saved, but 1.3 and older can't read what 1.4 has saved. When PRISM finds data that isn't its own, it starts from its factory settings.
+  before you switch. 1.3 reads what every earlier version saved; once 1.2 or later has saved, 1.1 can't read it back. When PRISM finds data that isn't its own, it starts from its factory settings.
 
 ## Building
 
