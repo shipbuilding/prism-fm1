@@ -13,7 +13,7 @@ Inspired by the ALM Busy Circuits MCO MkII (not affiliated with ALM).
 By **oasi instruments**. Made with [foma](https://github.com/konsumer/foma) on Felucca's platform. GPL-3.0-only.
 
 - **Try it in your browser**: <https://shipbuilding.github.io/prism-fm1/> (the same firmware, compiled to WebAssembly)
-- **Watch the demo**: [PRISM 1.2 on YouTube](https://www.youtube.com/watch?v=qy3r_5i_4M0)
+- **Watch the demo**: [PRISM 1.3 on YouTube](https://www.youtube.com/watch?v=cW9LA9aGmRk)
 - **Install it**: from [The Firmware Hub](https://thefirmwarehub.com/), or from the page above, in Chrome or Edge
 - **Japanese manual**: [README_ja.md](README_ja.md)
 - **Cheat sheet** (one A4 page): [PNG](docs/cheatsheet.png) · [PDF](docs/cheatsheet.pdf) · Japanese: [PNG](docs/cheatsheet_ja.png) · [PDF](docs/cheatsheet_ja.pdf)
