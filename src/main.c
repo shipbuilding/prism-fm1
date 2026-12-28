@@ -2507,7 +2507,7 @@ static void draw_fx(void) {
   }
 }
 
-/* ---- the filter's page (HOME again): what it lets through, 31 Hz .. 12.5 kHz across, +24 .. -48 dB up */
+/* ---- the filter's page (HOME again): what it lets through, 16 Hz .. 21 kHz across, +17 .. -31 dB up */
 static int32_t log2_q8(uint64_t v) { /* of a Q16 number */
   int n = -16;
   while (v >> 17) {
@@ -2516,7 +2516,8 @@ static int32_t log2_q8(uint64_t v) { /* of a Q16 number */
   while (v && !(v >> 16)) {
     v <<= 1, n--;
   }
-  return (n + 16) * 256 + (int32_t)((v & 0xFFFF) >> 8);
+  int32_t m = (int32_t)((v & 0xFFFF) >> 8);
+  return (n + 16) * 256 + m + ((m * (256 - m) * 88) >> 16);
 }
 
 static void draw_filter(void) {
@@ -2527,26 +2528,36 @@ static void draw_filter(void) {
   uint32_t per = 0xFFFFFFFFu / (pitch_inc(fc, 65536) >> 8);
   filt_damp(type, r, &q1, &q2);
   rect(0, 64, SCREEN_W, 82, BLACK);
-  rect(12, 92, 216, 1, GRID); /* 0 dB */
+  uint16_t col = ECOLOR[patch.engine], fill = (uint16_t)((col >> 2) & 0x39E7); /* (a quarter as bright) */
+  int xc = (fc - 12 * 256) * 215 / (124 * 256);                                /* CUTOFF's column */
   for (int x = 0; x < 216; x++) {
-    int32_t note = 23 * 256 + x * 104 * 256 / 215, lg; /* lg: the power let through, log2, Q8 */
+    /* the column's note (CUTOFF's own exactly: the peak is thin); lg: the power let through, log2, Q8 */
+    int32_t note = x == xc ? fc : 12 * 256 + x * 124 * 256 / 215, lg, lo = 0;
     if (type == FT_COMB) {
-      uint32_t ph = (uint32_t)(((uint64_t)pitch_inc(note, 65536) * per) >> 8);
-      int32_t p = 32768 + g2 - (int32_t)(((int64_t)(2 * g) * sine(ph + 0x40000000u)) >> 15); /* 1 + g^2 - 2g cos */
+      uint32_t ph = (uint32_t)(((uint64_t)pitch_inc(note - 12 * 256, 65536) * per) >> 7); /* (an octave down, twice) */
+      int band = note - fc > 38 * 256; /* the teeth get closer than the columns: a band, from the lowest to the highest */
+      int32_t p = 32768 + g2 - (int32_t)(((int64_t)(2 * g) * (band ? 32767 : sine(ph + 0x40000000u))) >> 15); /* 1 + g^2 - 2g cos */
       lg = -log2_q8((uint64_t)(p < 16 ? 16 : p) * 2) - 212; /* (and the level it is brought down to) */
+      lo = band ? -log2_q8((uint64_t)(32768 + g2 + 2 * g) * 2) - 212 : 0;
     } else {
       int32_t e = (note - fc) * 2 / 12, hi = e > 14 * 256 ? 14 * 256 : e < -14 * 256 ? -14 * 256 : e; /* (f / fc)^2 */
-      uint64_t w2 = (hi >= 0 ? (uint64_t)(256 + (hi & 255)) << (8 + (hi >> 8)) : (uint64_t)(256 + (hi & 255)) << 8 >> -(hi >> 8));
+      int32_t fr = hi & 255, m2 = 256 + fr - ((fr * (256 - fr) * 88) >> 16); /* 2^fr */
+      uint64_t w2 = hi >= 0 ? (uint64_t)m2 << (8 + (hi >> 8)) : (uint64_t)m2 << 8 >> -(hi >> 8);
       uint64_t m = w2 > 65536 ? w2 - 65536 : 65536 - w2, sq = (m * m) >> 16;
       int32_t d1 = log2_q8(sq + ((((uint64_t)q1 * (uint32_t)q1) >> 15) * w2 >> 15));
       int32_t d2 = log2_q8(sq + ((((uint64_t)q2 * (uint32_t)q2) >> 15) * w2 >> 15));
       lg = type == FT_LP12 ? -d1 : type == FT_LP24 ? -d1 - d2 : type == FT_HP ? 4 * hi - d1 - d2 :
            2 * hi - d1 - d2 + 2 * log2_q8((((uint64_t)q1 * (uint32_t)((q1 >> 1) + 11469)) >> 15) * 4);
     }
-    int32_t y = clamp(92 - ((lg * 13) >> 10), 66, 144); /* 3.25 px for 3 dB */
+    int32_t y = clamp(94 - ((lg * 1233) >> 16), 66, 144); /* 1.6 px a dB */
     int32_t a = x && prev < y ? prev : y, b = x && prev > y ? prev : y;
-    rect(12 + x, a, 1, b - a + 2, ECOLOR[patch.engine]);
+    b = lo ? clamp(94 - ((lo * 1233) >> 16), b, 144) : b;
+    rect(12 + x, y, 1, 146 - y, fill);
+    rect(12 + x, a, 1, b - a + 2, lo ? (uint16_t)((col >> 1) & 0x7BEF) : col);
     prev = y;
+  }
+  for (int y = 66; y < 146 && type != FT_COMB; y += 4) {
+    rect(12 + xc, y, 1, 2, WHITE);
   }
 }
 
