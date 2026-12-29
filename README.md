@@ -19,7 +19,7 @@ By **oasi instruments**. Made with [foma](https://github.com/konsumer/foma) on F
 - **Japanese manual**: [README_ja.md](README_ja.md)
 - **Cheat sheet** (one A4 page): [PNG](docs/cheatsheet.png) · [PDF](docs/cheatsheet.pdf) · Japanese: [PNG](docs/cheatsheet_ja.png) · [PDF](docs/cheatsheet_ja.pdf)
 
-Version **2.0**. Installing firmware is at your own risk.
+Version **2.0.1**. Installing firmware is at your own risk.
 
 ## The start screen
 

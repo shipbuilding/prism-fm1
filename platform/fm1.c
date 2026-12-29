@@ -252,6 +252,23 @@ int settings_save(const void *p, uint32_t n) { /* p is in RAM (the flash driver 
   }
   return fl_write(SETTINGS_AT, (const uint8_t *)h, sizeof h); /* the header last: a cut save stays invalid */
 }
+int settings_check(const void *p, uint32_t n) {
+  uint8_t buf[256];
+  const uint8_t *q = p;
+  uint32_t h[3];
+  if (!flash_ok || n > SETTINGS_MAX || st_read(SETTINGS_AT, h, sizeof h) || h[0] != SETTINGS_MAGIC || h[1] != n || h[2] != ~crc32(0xFFFFFFFFu, p, n)) {
+    return -1;
+  }
+  for (uint32_t at = 0; at < n; at++) {
+    if (at % sizeof buf == 0 && st_read(SETTINGS_AT + sizeof h + at, buf, n - at < sizeof buf ? n - at : sizeof buf)) {
+      return -1;
+    }
+    if (buf[at % sizeof buf] != q[at]) {
+      return -1;
+    }
+  }
+  return 0;
+}
 
 /* ---- MIDI in from USB (cable 0) and the TRS jack (cable 1); out over USB, from loop() or audio() */
 int midi_read(uint8_t *status, uint8_t *d1, uint8_t *d2) {

@@ -619,6 +619,20 @@ static volatile uint32_t lfo_hist_w; /* the next one to write: the oldest */
 static volatile int32_t fenv_now;       /* and its filter's */
 static volatile int32_t env_now;        /* audio(): the lead voice's envelope, 0..32768 (the ENV page shows it) */
 static volatile uint8_t env_idle = 1; /* audio(): the envelope is at rest */
+static volatile uint8_t hush, hushed; /* loop(): silence, please, the flash is written; audio(): so many blocks of it */
+static void hush_block(int32_t *out, uint32_t frames) { /* down over one block, up over one; else it touches nothing */
+  if (hush && hushed) {
+    for (uint32_t i = 0; i < 2 * frames; i++) {
+      out[i] = 0;
+    }
+    hushed += hushed < 255;
+  } else if (hush || hushed) {
+    for (uint32_t i = 0; i < 2 * frames; i++) {
+      out[i] = (out[i] >> 4) * (int32_t)((hush ? frames - i / 2 : i / 2) * 4096u / frames) >> 8;
+    }
+    hushed = hush;
+  }
+}
 static volatile uint8_t modwh, after;  /* loop(): MIDI CC 1 and channel pressure, 0..127 */
 /* audio() plays the notes: the keys straight, or through the arpeggiator or the sequencer. What sounds: */
 static volatile uint8_t snd_note[4], snd_on[4]; /* audio(): each voice's note and gate */
@@ -2747,6 +2761,7 @@ static void audio_block(int32_t *out, uint32_t frames) {
   fx_still = fx_cur ? fx_still + frames : FXM + 1; /* (a delay is silent between its repeats) */
   fx_still = fx_still > 1u << 30 ? 1u << 30 : fx_still;
   fx_idle = fx_still > FXM;
+  hush_block(out, frames);
   env_now = vo[lead].stage ? vo[lead].env >> 9 : 0;
   fenv_now = vo[lead].stage ? vo[lead].fenv >> 9 : 0;
 }
@@ -3671,7 +3686,8 @@ static void draw_warn(void) {
  * (SAVE) or NO (SEL); 15 s with nothing is NO */
 #define SAVE_DLG_MS 15000u
 #define TOAST_MS 1200u
-static uint8_t save_to, toast_on; /* save_to: the slot (SAVE) or the pattern (COPY) */
+static uint8_t saved_to; /* where the save on its way goes */
+static uint8_t save_to, toast_on, toast_bad; /* save_to: the slot (SAVE) or the pattern (COPY) */
 static uint32_t save_dlg_at, toast_at;
 static char toast_s[28];
 
@@ -3764,11 +3780,11 @@ static void toast(const char *a, int num) { /* a word for a moment: "SAVED TO P3
     format_int(n, num);
     cat(toast_s, n);
   }
-  toast_on = 1, toast_at = millis();
+  toast_on = 1, toast_bad = 0, toast_at = millis();
 }
 
 static void draw_toast(void) {
-  uint16_t col = RGB(130, 255, 140);
+  uint16_t col = toast_bad ? RGB(255, 70, 60) : RGB(130, 255, 140);
   rect(0, 64, SCREEN_W, 82, BLACK);
   frame(8, 66, 224, 78, col);
   centered(96, toast_s, col, FONT_SMALL);
@@ -4913,7 +4929,7 @@ static void rec_step(int note) {
 
 void loop(void) {
   static uint8_t held[KEY_COUNT];
-  static uint8_t save_pending, shown_play = 0xFF;
+  static uint8_t save_pending, save_now, shown_play = 0xFF; /* save_now: YES was pressed (DLG_*): written at once, whatever sounds */
   static int8_t shown_pos = -1;
   static uint8_t shown_skip;
   static int shown_bpm;
@@ -5368,8 +5384,7 @@ void loop(void) {
           store.patches[save_to] = patch;
           store.slot = save_to;
           modified = 0;
-          save_pending = 1;
-          toast("SAVED TO P", save_to + 1);
+          save_now = DLG_SAVE, saved_to = save_to;
           break;
         case DLG_FACTORY: /* this slot's factory sound, unsaved (SAVE keeps it) */
           patch = FACTORY[store.slot];
@@ -5384,15 +5399,13 @@ void loop(void) {
           }
           store.patlen[save_to] = store.patlen[pat_now];
           store.orn[save_to][0] = store.orn[pat_now][0], store.orn[save_to][1] = store.orn[pat_now][1];
-          store_dirty = 1, store_at = millis();
-          toast("COPIED TO PAT", save_to + 1);
+          save_now = DLG_COPY, saved_to = save_to;
           break;
         case DLG_CLEAR:
           for (int i = 0; i < STEPS; i++) {
             pat_set(pat_now, i, 0);
           }
-          store_dirty = 1, store_at = millis();
-          toast("PATTERN EMPTIED", 0);
+          save_now = DLG_CLEAR;
           break;
         default:
           break;
@@ -5440,12 +5453,35 @@ void loop(void) {
     store_dirty = 0;
     save_pending = 1;
   }
-  static uint32_t save_from; /* saving stalls the sound: only when silent; a long tail gets 8 s to die away */
-  if (!save_pending || !env_idle || gate || seq_play) {
+  /* writing stalls the sound for some 60 ms, so it is faded out first. What was asked for with YES: at once. What is kept
+   * by the way (ARP, SEQ, OUT, the steps): only when silent; a long tail gets 8 s to die away */
+  static uint32_t save_from;
+  int quiet = save_pending && env_idle && !gate && !seq_play;
+  if (!quiet) {
     save_from = millis();
-  } else if (fx_idle || millis() - save_from > 8000u) {
-    settings_save(&store, sizeof store);
-    save_pending = 0;
+  }
+  if (!hush && (save_now || (quiet && (fx_idle || millis() - save_from > 8000u)))) {
+    hush = 1;
+  } else if (hush && hushed > 3) { /* (both halves of what is sent out are silent) */
+    int bad = settings_save(&store, sizeof store) || settings_check(&store, sizeof store);
+    bad = bad && (settings_save(&store, sizeof store) || settings_check(&store, sizeof store)); /* once more */
+    hush = 0, save_pending = store_dirty = 0;
+    if (save_now) { /* only now: it is in the flash, read again */
+      if (bad) {
+        toast("NOT SAVED! TRY AGAIN", 0);
+        toast_bad = 1;
+        modified |= save_now == DLG_SAVE;
+      } else if (save_now == DLG_SAVE) {
+        toast("SAVED TO P", saved_to + 1);
+      } else if (save_now == DLG_COPY) {
+        toast("COPIED TO PAT", saved_to + 1);
+      } else {
+        toast("PATTERN EMPTIED", 0);
+      }
+      save_now = 0;
+      warn_on = 0; /* (one word over the middle at a time) */
+      want_all = 1;
+    }
   }
 
   update_add();

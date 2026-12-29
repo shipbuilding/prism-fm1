@@ -230,6 +230,23 @@ int settings_save(const void *p, uint32_t n) {
   }
   return mv_flash_write(0, h, sizeof h); /* the header last: a cut save stays invalid */
 }
+int settings_check(const void *p, uint32_t n) {
+  uint8_t buf[256];
+  const uint8_t *q = p;
+  uint32_t h[3];
+  if (n > SETTINGS_MAX || mv_flash_size() < 12u + n || mv_flash_read(0, h, sizeof h) || h[0] != SETTINGS_MAGIC || h[1] != n || h[2] != ~crc32(0xFFFFFFFFu, p, n)) {
+    return -1;
+  }
+  for (uint32_t at = 0; at < n; at++) {
+    if (at % sizeof buf == 0 && mv_flash_read(12u + at, buf, n - at < sizeof buf ? n - at : sizeof buf)) {
+      return -1;
+    }
+    if (buf[at % sizeof buf] != q[at]) {
+      return -1;
+    }
+  }
+  return 0;
+}
 
 #if FOMA_BLUETOOTH
 /* ---- Bluetooth */

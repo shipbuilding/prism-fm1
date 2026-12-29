@@ -195,6 +195,7 @@ const int32_t *audio_in(void);
 #define SETTINGS_MAX 12276u
 int settings_load(void *p, uint32_t n); /* 0: loaded; else p is untouched */
 int settings_save(const void *p, uint32_t n);
+int settings_check(const void *p, uint32_t n); /* 0: that is what the flash holds, read again */
 
 /* ---- helpers for sound without floats */
 int32_t sine(uint32_t phase);          /* a full cycle over 2^32 -> -32767..32767 */

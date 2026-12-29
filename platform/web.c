@@ -184,7 +184,15 @@ int settings_load(void *p, uint32_t n) {
   memcpy(p, store, n);
   return 0;
 }
+static int32_t store_bad; /* the tests: so many saves to come go wrong */
+EXPORT(web_store_break)
+void web_store_break(int32_t n) { store_bad = n; }
+int settings_check(const void *p, uint32_t n) { return store_len == (int32_t)n && !memcmp(store, p, n) ? 0 : -1; }
 int settings_save(const void *p, uint32_t n) {
+  if (store_bad > 0) {
+    store_bad--;
+    return -1;
+  }
   if (n > sizeof store) {
     return -1;
   }

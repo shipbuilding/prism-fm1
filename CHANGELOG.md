@@ -1,5 +1,13 @@
 # Changes
 
+## 2.0.1
+
+### Fixed
+- **A saved sound could be lost.** 2.0 and earlier said SAVED at once, but wrote only when everything had gone silent: never while SEQ played, and up to about ten seconds late under a long tail. Switching off before that lost the save. Now SAVE writes right away, whatever is playing, and says SAVED only after reading it back. If it could not be written, it says NOT SAVED. Copying and clearing a pattern work the same way.
+- The sound drops out for a moment (about 0.1 s) while it saves.
+
+Sounds, presets and saved data are the same as in 2.0.
+
 ## 2.0
 
 PRISM 2.0 is the biggest update so far: four new engines, a second LFO, six filters, six more effects, and a sequencer that can play a pattern differently every time round.
